@@ -1,0 +1,927 @@
+{
+  "controlled_vars": {
+    "cop1": [
+      "a1"
+    ],
+    "cop2": [
+      "a2"
+    ]
+  },
+  "lasso": {
+    "edges": [
+      {
+        "dst": 1,
+        "dst_gpar": 1,
+        "per_player_true": {
+          "cop1": [
+            "a1"
+          ],
+          "cop2": [
+            "a2"
+          ]
+        },
+        "src": 0,
+        "src_gpar": 0,
+        "word": [
+          "a1",
+          "a2"
+        ]
+      },
+      {
+        "dst": 4,
+        "dst_gpar": 4,
+        "per_player_true": {
+          "cop1": [],
+          "cop2": [
+            "a2"
+          ]
+        },
+        "src": 1,
+        "src_gpar": 1,
+        "word": [
+          "a2"
+        ]
+      },
+      {
+        "dst": 8,
+        "dst_gpar": 8,
+        "per_player_true": {
+          "cop1": [
+            "a1"
+          ],
+          "cop2": []
+        },
+        "src": 4,
+        "src_gpar": 4,
+        "word": [
+          "a1"
+        ]
+      },
+      {
+        "dst": 6,
+        "dst_gpar": 6,
+        "per_player_true": {
+          "cop1": [],
+          "cop2": [
+            "a2"
+          ]
+        },
+        "src": 8,
+        "src_gpar": 8,
+        "word": [
+          "a2"
+        ]
+      },
+      {
+        "dst": 8,
+        "dst_gpar": 8,
+        "per_player_true": {
+          "cop1": [
+            "a1"
+          ],
+          "cop2": []
+        },
+        "src": 6,
+        "src_gpar": 6,
+        "word": [
+          "a1"
+        ]
+      },
+      {
+        "dst": 4,
+        "dst_gpar": 4,
+        "per_player_true": {
+          "cop1": [],
+          "cop2": []
+        },
+        "src": 8,
+        "src_gpar": 8,
+        "word": []
+      }
+    ],
+    "states": [
+      0,
+      1,
+      4,
+      8,
+      6,
+      8,
+      4
+    ],
+    "vertices": [
+      {
+        "gpar_state": 0,
+        "gr1_state": {
+          "cop1": [
+            1,
+            1
+          ],
+          "cop2": [
+            1,
+            1
+          ]
+        },
+        "witness_state": 0
+      },
+      {
+        "gpar_state": 1,
+        "gr1_state": {
+          "cop1": [
+            0,
+            0
+          ],
+          "cop2": [
+            0,
+            1
+          ]
+        },
+        "witness_state": 1
+      },
+      {
+        "gpar_state": 4,
+        "gr1_state": {
+          "cop1": [
+            1,
+            1
+          ],
+          "cop2": [
+            1,
+            0
+          ]
+        },
+        "witness_state": 4
+      },
+      {
+        "gpar_state": 8,
+        "gr1_state": {
+          "cop1": [
+            0,
+            1
+          ],
+          "cop2": [
+            1,
+            1
+          ]
+        },
+        "witness_state": 8
+      },
+      {
+        "gpar_state": 6,
+        "gr1_state": {
+          "cop1": [
+            1,
+            1
+          ],
+          "cop2": [
+            0,
+            0
+          ]
+        },
+        "witness_state": 6
+      },
+      {
+        "gpar_state": 8,
+        "gr1_state": {
+          "cop1": [
+            0,
+            1
+          ],
+          "cop2": [
+            1,
+            1
+          ]
+        },
+        "witness_state": 8
+      },
+      {
+        "gpar_state": 4,
+        "gr1_state": {
+          "cop1": [
+            1,
+            1
+          ],
+          "cop2": [
+            1,
+            0
+          ]
+        },
+        "witness_state": 4
+      }
+    ]
+  },
+  "losers": [
+    "cop1"
+  ],
+  "players": [
+    "cop1",
+    "cop2"
+  ],
+  "property": null,
+  "punishments": {
+    "cop1": {
+      "available": true,
+      "coalition_strategy": {
+        "0": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 0,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 15,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 1,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 0
+        },
+        "12": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 4,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 23,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 15,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 12
+        },
+        "13": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 5,
+          "goal_state": [
+            1,
+            0
+          ],
+          "next_game_state": 25,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 17,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 13
+        },
+        "14": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 6,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 27,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 19,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 14
+        },
+        "21": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 7,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 29,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 27,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 21
+        },
+        "22": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 9,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 33,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 29,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 22
+        },
+        "23": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 8,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 31,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 31,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 23
+        },
+        "24": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 10,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 35,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 33,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 24
+        },
+        "25": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 11,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 37,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 35,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 25
+        },
+        "26": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 12,
+          "goal_state": [
+            1,
+            0
+          ],
+          "next_game_state": 39,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 37,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 26
+        },
+        "3": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 1,
+          "goal_state": [
+            1,
+            0
+          ],
+          "next_game_state": 17,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 6,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 3
+        },
+        "39": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 13,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 41,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 41,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 39
+        },
+        "4": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 3,
+          "goal_state": [
+            1,
+            1
+          ],
+          "next_game_state": 21,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 8,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 4
+        },
+        "40": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 14,
+          "goal_state": [
+            1,
+            0
+          ],
+          "next_game_state": 43,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 43,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 40
+        },
+        "5": {
+          "coalition_true": [
+            "a2"
+          ],
+          "game_state": 2,
+          "goal_state": [
+            1,
+            0
+          ],
+          "next_game_state": 19,
+          "next_goal_state": [
+            1,
+            1
+          ],
+          "next_product_state": 10,
+          "per_player_true": {
+            "cop2": [
+              "a2"
+            ]
+          },
+          "product_state": 5
+        }
+      },
+      "lasso_deviation_certificate": [
+        {
+          "coalition_eq_true": [
+            "a2"
+          ],
+          "eq_intermediate_product_state": 1,
+          "eq_next_product_state": 3,
+          "eq_to_state": 1,
+          "from_goal_state": [
+            1,
+            1
+          ],
+          "from_product_state": 0,
+          "from_state": 0,
+          "successors": [
+            {
+              "is_equilibrium": true,
+              "next_goal_state": [
+                1,
+                0
+              ],
+              "next_product_state": 3,
+              "next_state": 1,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  0
+                ],
+                "next_game_state": 17,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 6,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 3
+              }
+            },
+            {
+              "is_equilibrium": false,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 4,
+              "next_state": 3,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 21,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 8,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 4
+              }
+            }
+          ]
+        },
+        {
+          "coalition_eq_true": [
+            "a2"
+          ],
+          "eq_intermediate_product_state": 6,
+          "eq_next_product_state": 12,
+          "eq_to_state": 4,
+          "from_goal_state": [
+            1,
+            0
+          ],
+          "from_product_state": 3,
+          "from_state": 1,
+          "successors": [
+            {
+              "is_equilibrium": true,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 12,
+              "next_state": 4,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 23,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 15,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 12
+              }
+            }
+          ]
+        },
+        {
+          "coalition_eq_true": [],
+          "eq_intermediate_product_state": 16,
+          "eq_next_product_state": 23,
+          "eq_to_state": 8,
+          "from_goal_state": [
+            1,
+            1
+          ],
+          "from_product_state": 12,
+          "from_state": 4,
+          "successors": [
+            {
+              "is_equilibrium": true,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 23,
+              "next_state": 8,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 31,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 31,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 23
+              }
+            },
+            {
+              "is_equilibrium": false,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 24,
+              "next_state": 10,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 35,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 33,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 24
+              }
+            }
+          ]
+        },
+        {
+          "coalition_eq_true": [
+            "a2"
+          ],
+          "eq_intermediate_product_state": 31,
+          "eq_next_product_state": 14,
+          "eq_to_state": 6,
+          "from_goal_state": [
+            1,
+            1
+          ],
+          "from_product_state": 23,
+          "from_state": 8,
+          "successors": [
+            {
+              "is_equilibrium": true,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 14,
+              "next_state": 6,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 27,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 19,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 14
+              }
+            }
+          ]
+        },
+        {
+          "coalition_eq_true": [],
+          "eq_intermediate_product_state": 20,
+          "eq_next_product_state": 23,
+          "eq_to_state": 8,
+          "from_goal_state": [
+            1,
+            1
+          ],
+          "from_product_state": 14,
+          "from_state": 6,
+          "successors": [
+            {
+              "is_equilibrium": true,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 23,
+              "next_state": 8,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 31,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 31,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 23
+              }
+            },
+            {
+              "is_equilibrium": false,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 24,
+              "next_state": 10,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 35,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 33,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 24
+              }
+            }
+          ]
+        },
+        {
+          "coalition_eq_true": [],
+          "eq_intermediate_product_state": 32,
+          "eq_next_product_state": 12,
+          "eq_to_state": 4,
+          "from_goal_state": [
+            1,
+            1
+          ],
+          "from_product_state": 23,
+          "from_state": 8,
+          "successors": [
+            {
+              "is_equilibrium": true,
+              "next_goal_state": [
+                1,
+                1
+              ],
+              "next_product_state": 12,
+              "next_state": 4,
+              "punish_move": {
+                "coalition_true": [
+                  "a2"
+                ],
+                "goal_state": [
+                  1,
+                  1
+                ],
+                "next_game_state": 23,
+                "next_goal_state": [
+                  1,
+                  1
+                ],
+                "next_product_state": 15,
+                "per_player_true": {
+                  "cop2": [
+                    "a2"
+                  ]
+                },
+                "product_state": 12
+              }
+            }
+          ]
+        }
+      ],
+      "player0_strategy_size": 15,
+      "strategy_type": "gr1_streett1_product_pgsolver"
+    }
+  },
+  "query": "nonemptiness",
+  "strategy_semantics": "Trigger profile: follow the on-lasso joint actions; upon deviation by a loser i, the coalition N\\{i} switches to the extracted punishment strategy for that loser (pgsolver TTPG strategy for LTL punishments, product-state Streett(1) strategy for GR(1) punishments).",
+  "version": 1,
+  "winners": [
+    "cop2"
+  ]
+}
