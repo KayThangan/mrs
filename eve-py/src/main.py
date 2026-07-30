@@ -114,13 +114,16 @@ def printhelp():
     print("-m \t use Spot \"small\" automata (smaller, correct; tightness not guaranteed)")
     print("-t -m \t use tight product reduction with Spot \"small\" automata")
     print("-mrs \t enable Minimal Rational Synthesis mode for E-Nash/CRS")
-    print("--winner-set W \t fix the MRS winner set (indices or module names, e.g. 0,2 or alice,bob)")
+    print("--winner-set W \t fix the MRS winner set (requires -mrs; indices or module names, e.g. 0,2 or alice,bob)")
     print("--no-small \t disable Spot \"small\" automata (use ltl2ba baseline)")
     print("\nMRS mode (E-Nash/CRS):")
     print("  For E-Nash ('e') and CRS ('s'), '-mrs' enables the full Minimal Rational Synthesis")
     print("  pipeline (secure-edge restriction + global shortest-lasso search). If no lasso")
     print("  backend is selected, MRS uses the fragment-sensitive default: direct search for")
     print("  LTL--LTL and GR(1)--LTL, OPT-MaxSAT/SAT-RC2 for GR(1)--GR(1).")
+    print("  MRS is defined for the existential queries only, so '-mrs' and '--winner-set'")
+    print("  do not apply to 'a' or 'n'; those always determine the winner sets themselves,")
+    print("  as do 'e' and 's' when run without '-mrs'.")
     print("  For native GR(1)--GR(1), '-t'/'-m' can reduce the GR(1) products,")
     print("  but the lasso backend remains OPT-MaxSAT unless another backend is explicit.")
     print("  For 'a' and 'n', '-t'/'-m' only affect automaton construction unless you also")
@@ -289,12 +292,26 @@ def main(argv):
     goal_formulas = [list(m[5])[0] for m in modules]
     goals_are_gr1 = all(is_gr1(g) for g in goal_formulas)
     spec_is_gr1 = (pf is not None) and is_gr1(pf)
+    # The winner set is an *input* only to Minimal Rational Synthesis
+    # (Definition 3): MRS is asked for a shortest witness realising a given W.
+    # Every other query decides over all winner sets itself -- E-Nash and CRS
+    # without -mrs enumerate them, A-Nash quantifies universally over them, and
+    # non-emptiness asks whether any of them is realisable -- so fixing W there
+    # would change the question being answered. Accept --winner-set only in MRS
+    # mode and say so plainly when it is ignored.
     forced_winner_set = None
     try:
         forced_winner_set = parse_forced_winner_set(modules, fixed_winner_raw)
     except ValueError as ex:
         print(f"ERROR: {ex}")
         sys.exit(2)
+    if forced_winner_set is not None and not mrs_flag:
+        if prob in ("e", "s"):
+            reason = "it applies to MRS mode only; add -mrs to fix the winner set"
+        else:
+            reason = f"MRS (and hence a fixed winner set) does not apply to '{prob}'"
+        print(f"WARNING: ignoring --winner-set: {reason}.")
+        forced_winner_set = None
     # Keep the legacy LTL-LTL path untouched; enable the native GR(1) path only for GR(1)-labelled workloads
     # (and always for GR(1)-GR(1)).
     # Preserve the existing LTL-LTL pipeline even if a benchmark instance happens to fall inside the GR(1) fragment.
@@ -650,16 +667,18 @@ def main(argv):
         TTPG_vmax = 0
         TTPG_emax = 0
         start = time.time() * 1000
+        # A-Nash quantifies over every equilibrium outcome, so the winner set is
+        # never supplied from outside: the solver enumerates the candidates
+        # itself (smallest-first, since more losers means a smaller candidate
+        # graph to search for a counterexample).
         if use_native_gr1:
             perfPGSolver, TTPG_vmax, TTPG_emax = anash_gr1_native(
                 modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, PFAlphabets, M,
                 streett_mode=native_streett_mode, NBW_prop=NBW_prop,
-                forced_winner_set=forced_winner_set,
             )
         else:
             perfPGSolver, TTPG_vmax, TTPG_emax = anash(
                 modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, PFAlphabets[0], M,
-                forced_winner_set=forced_winner_set,
             )
         empCheck = time.time() * 1000 - start
     elif q_flag == 4:

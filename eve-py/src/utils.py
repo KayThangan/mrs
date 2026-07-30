@@ -255,6 +255,8 @@ def graph_product(GPar, DPW_prop, alphabets, cgsFlag):
 
 
 def addMPPlayers_cgs(file_name, pf):
+    from generatepun import ensure_temp_dir
+    ensure_temp_dir()
     with open("../temp/add_mp", "w") as f:
         f.write(" module matching_pennies_player_1 controls matching_pennies_player_1_var\n")
         f.write(
@@ -273,6 +275,8 @@ def addMPPlayers_cgs(file_name, pf):
 
 
 def addMPPlayers_rmg(file_name, pf):
+    from generatepun import ensure_temp_dir
+    ensure_temp_dir()
     with open("../temp/add_mp", "w") as f:
         f.write(" module matching_pennies_player_1 controls matching_pennies_player_1_var\n")
         f.write(

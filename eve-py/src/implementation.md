@@ -51,6 +51,22 @@ Selected automatically under `-mrs` when no backend flag is given
 | `GR(1)-LTL` | fair-lasso search with obligation masks, `direct_lasso` / on-the-fly arrays | players stay native, only the query is translated and never determinised |
 | `GR(1)-GR(1)` | RC2 OPT-MaxSAT, `pbls_opt.opt_maxsat_min_lasso` | graph is polynomial, but covering several recurrence obligations is NP-hard |
 
+### Reproducing the reported witness lengths
+
+The evaluation runs MRS on the **compact** product construction, so `-m` (Spot
+"small") or `-t` (tight Büchi) is part of the reproduction command, not an
+optional extra:
+
+```bash
+python main.py s ../experiments/client-server -mrs -m --winner-set 0,1
+```
+
+Without it the plain `ltl2ba` automaton induces a larger product-lasso space and
+a longer optimum — 4 edges rather than 3 on the client-server example. That is
+Remark 1 in the paper (minimality is relative to the chosen product
+construction), and it is the difference between the `Std.` and `Compact` columns
+of the results tables.
+
 ## Not part of MRS
 
 `ynot` and `arg/` implement the WHY-NOT and dialogical explanation facilities;
@@ -60,7 +76,34 @@ None of the reported measurements go through these.
 ## Runtime dependencies
 
 `ltl2ba` (`../ltl2ba/ltl2ba`) and PGSolver (`../pgsolver/bin/pgsolver`) are invoked
-as external binaries and must be built before an LTL--LTL run; `generatepun` also
-writes into `../temp/`, which must exist. Spot and the vendored Tightener under
-`../tightener_artifact/` are optional and only used by `-m` / `-t`, which fall back
-to `ltl2ba` when they are unavailable.
+as external binaries. PGSolver is needed for punishment whenever a player goal is
+in full LTL; models whose goals are all GR(1) use the native Streett/Rabin solver
+instead and do not need it. `generatepun` writes its PGSolver input into
+`../temp/`, which is scratch space and is created on demand.
+
+Spot and the vendored Tightener under `../tightener_artifact/` are optional, used
+only by `-m` / `-t`, and fall back to `ltl2ba` when unavailable.
+
+### Building PGSolver
+
+`eve-py/pgsolver/` is gitignored, so a fresh checkout has only `pgsolver.zip`;
+unpack it in `eve-py/` and build with OPAM (PGSolver 4.3 builds fine on the
+OCaml 4.14 switch):
+
+```bash
+opam install ocamlbuild ocamlfind ounit TCSLib extlib ocaml-sat-solvers minisat
+eval $(opam env)
+cd eve-py/pgsolver && ocaml setup.ml -configure && ocaml setup.ml -build
+```
+
+This produces `bin/pgsolver` (a symlink into `_build/`). The deprecation warnings
+about `Stdlib.Stream` during the build are expected and harmless.
+
+## Winner sets
+
+`--winner-set` fixes the input W of MRS (Definition 3) and therefore requires
+`-mrs`, which in turn applies only to the existential queries `e` and `s`. Every
+other configuration determines the winner sets itself: `a` quantifies universally
+over them, `n` asks whether any is realisable, and `e`/`s` without `-mrs` enumerate
+them largest-first. Passing `--winner-set` outside MRS mode prints a warning and is
+ignored rather than silently changing the question being answered.

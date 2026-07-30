@@ -36,6 +36,40 @@ import os
 import subprocess as sp
 import tempfile
 
+# Scratch directory for the PGSolver input files. It holds nothing that has to
+# survive a run, so it is not checked in; create it on demand rather than making
+# a fresh checkout fail on the first punishment computation.
+TEMP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "temp")
+
+
+def ensure_temp_dir():
+    r"""Create the scratch directory used for PGSolver input files, if missing."""
+    os.makedirs(TEMP_DIR, exist_ok=True)
+    return TEMP_DIR
+
+
+PGSOLVER_BIN = "../pgsolver/bin/pgsolver"
+
+
+def require_pgsolver():
+    r"""Fail with an actionable message when the PGSolver binary is not built.
+
+    Punishment for LTL goals is a parity game handed to PGSolver (Friedmann &
+    Lange 2009), so LTL--LTL runs cannot proceed without it. The repository
+    ships PGSolver as sources only, and a bare `FileNotFoundError` from the
+    subprocess call gives no hint about that.
+    """
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), PGSOLVER_BIN)
+    if os.path.exists(path) or os.path.exists(PGSOLVER_BIN):
+        return
+    raise RuntimeError(
+        "PGSolver binary not found at " + PGSOLVER_BIN + ". It is needed to compute "
+        "punishing regions for LTL player goals; build it from eve-py/pgsolver "
+        "(see its README) before running LTL--LTL queries. Models whose goals are "
+        "all in GR(1) use the native Streett/Rabin solver and do not need it."
+    )
+
+
 '''this generates input file for PGSolver from TTPG igraph structure'''
 def ttpg2gm(TTPG,pl):
     r"""Serialise a sequentialised deviation game into PGSolver's `.gm` format.
@@ -68,6 +102,7 @@ def ttpg2gm(TTPG,pl):
                 suc_list = suc_list+','+str(suc.index)
 #        print str(v.index)+' '+str(v['prior'])+' '+str(own)+' '+suc_list+';'
         tofile = tofile+'\n'+str(v.index)+' '+str((2*max_prior)-v['prior'])+' '+str(own)+' '+suc_list+';'
+    ensure_temp_dir()
     f = open('../temp/ttpg_'+pl,'w')
     f.write(tofile)
     f.close()
@@ -103,10 +138,11 @@ def _parse_pgsolver_strategy_map(text):
 
 def compute_pun(pl_name, PUN, TTPG, PUN_STRAT=None):
     '''From TTPG to PGSolver representation'''
+    require_pgsolver()
     ttpg2gm(TTPG,pl_name)
-    
+
     '''Call PGSolver subroutine to compute Pun_i'''
-    lines = sp.Popen(['../pgsolver/bin/pgsolver', '-global', 'recursive', '../temp/ttpg_%s' % pl_name], stdout=sp.PIPE, stderr=sp.PIPE, encoding='utf8')
+    lines = sp.Popen([PGSOLVER_BIN, '-global', 'recursive', '../temp/ttpg_%s' % pl_name], stdout=sp.PIPE, stderr=sp.PIPE, encoding='utf8')
     out, err = lines.communicate()
 
     # Parse pgsolver output: winning region + (optional) strategy.
@@ -260,9 +296,10 @@ def _solve_streett1_product_with_pgsolver(prod, E, C, owners, tmp_prefix="gr1_pu
     tmp_path = tmp.name
     tmp.close()
     try:
+        require_pgsolver()
         _streett1_product_to_pgsolver(prod, E, C, owners, tmp_path)
         proc = sp.Popen(
-            ["../pgsolver/bin/pgsolver", "--printsolonly", "-global", "recursive", tmp_path],
+            [PGSOLVER_BIN, "--printsolonly", "-global", "recursive", tmp_path],
             stdout=sp.PIPE,
             stderr=sp.PIPE,
             encoding="utf8",
