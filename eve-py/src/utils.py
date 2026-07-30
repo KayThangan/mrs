@@ -255,6 +255,13 @@ def graph_product(GPar, DPW_prop, alphabets, cgsFlag):
 
 
 def addMPPlayers_cgs(file_name, pf):
+    r"""Write a CGS model augmented with two matching-pennies players.
+
+    A legacy EVE encoding that reduces a query to non-emptiness by adding two
+    players whose goals are the query or a coin (mis)match. The MRS pipeline
+    does not use it; the theta_W construction in `crs` handles the query
+    directly.
+    """
     from generatepun import ensure_temp_dir
     ensure_temp_dir()
     with open("../temp/add_mp", "w") as f:
@@ -275,6 +282,10 @@ def addMPPlayers_cgs(file_name, pf):
 
 
 def addMPPlayers_rmg(file_name, pf):
+    r"""Write an RMG model augmented with two matching-pennies players.
+
+    The RMG counterpart of `addMPPlayers_cgs`; see there. Not used by MRS.
+    """
     from generatepun import ensure_temp_dir
     ensure_temp_dir()
     with open("../temp/add_mp", "w") as f:
@@ -603,6 +614,7 @@ def reduce_product_game_graph(g):
         return g
 
     def colour_key(v):
+        r"""Hashable signature of a vertex's priority map, for the quotient partition."""
         try:
             colour = v["colour"]
         except KeyError:
@@ -936,10 +948,17 @@ def compute_secure_edge_set_for_loser(GPar, TTPG_j, pun_states, pl_idx, modules)
     secure_edges = set()
     for e in GPar.es:
         s = e.source
+        # Project the edge's joint action onto the coalition N \ {j}: that part
+        # is what the coalition commits to, and it identifies the intermediate
+        # vertex of the sequentialised game at which j is about to reply.
         coal_key = frozenset(set(e["word"]).intersection(coalition_vars))
         u = intermed_map.get((s, coal_key))
         if u is None:
             continue
+        # The edge is secure iff *every* reply available to j from that
+        # intermediate vertex lands back in Pun_j. `all` over an empty successor
+        # list would vacuously hold, so the non-empty check is load-bearing: a
+        # vertex with no replies is not evidence that j stays punishable.
         succs = succ_lists[u]
         if succs and all(t in pun_states for t in succs):
             secure_edges.add(e.index)
@@ -1027,25 +1046,21 @@ def Streett_emptyness(GPar_L, s_Alpha, modules):
     graph is what the lasso backends then search.
     """
     S = copy.copy(GPar_L)
-    # print(modules)
-    # for v in S.vs:
-    #     print(v)
-    #     print S.get_edgelist()
-    #     for e in S.es():
-    #         print e
 
     max_colour = get_max_colour(GPar_L)
+    # Standard Streett emptiness fixpoint: decompose into non-trivial SCCs, drop
+    # states that violate an acceptance pair, and repeat -- removing states can
+    # break components apart, so a single pass is not enough. What survives is
+    # the sub-structure that carries the accepted plays.
     while True:
-        '''to nontrivial SCC'''
-        '''selfloop'''
-
+        # Non-trivial components: a self-loop counts as one, as does any
+        # component with more than one state. Trivial components cannot host a
+        # loop and so cannot carry an infinite play.
         SCC = []
         for v in S.vs():
-            #            print "XXX", v
             if v in v.successors():
-                #                print v
                 SCC.append([v['name']])
-        '''clusters'''
+        # clusters
         for c in S.components():
             if len(c) > 1:
                 SCC.append([S.vs[v]['name'] for v in c])
@@ -1059,8 +1074,11 @@ def Streett_emptyness(GPar_L, s_Alpha, modules):
                 e_to_del = []
                 v_to_del = []
                 #                for i,a in enumerate(Alpha):
+                # A Streett pair (E, C) is satisfied by a component when the
+                # component either avoids E entirely or meets C. A component
+                # that meets E but not C violates the pair, so those E-states
+                # are removed and the fixpoint iterates.
                 for x, Alpha in enumerate(s_Alpha):
-                    # print('ALP',x, Alpha)
                     c_cap_E = Alpha[i]['E' + str(i)].intersection(set(c))
                     c_cap_C = Alpha[i]['C' + str(i)].intersection(set(c))
                     if c_cap_E and not c_cap_C:
@@ -1355,6 +1373,12 @@ def fallback_lasso(g):
 
 
 def subcyc(scc, s_Alpha, g, cgsFlag, d, shortest_lasso_length):
+    r"""Search a strongly connected component for an accepting sub-cycle.
+
+    Part of the legacy (non-optimising) witness extractor. It returns some
+    accepting cycle, not a shortest one -- which is exactly the gap MRS
+    closes; see `direct_lasso` and `pbls_opt` for the exact procedures.
+    """
     scc_shortest_lasso = []
     scc_shortest_prefix = []
     scc_shortest_cycle = []
@@ -1443,6 +1467,7 @@ def brute_force_min_lasso(g):
         found_for_this_L = False
 
         def dfs(path_names):
+            r"""Depth-first enumeration of candidate cycles at a bounded length."""
             nonlocal best_prefix, best_cycle, best_lasso, found_for_this_L
 
             if found_for_this_L:
@@ -1502,6 +1527,11 @@ def brute_force_min_lasso(g):
 
 
 def check_good(component, s_Alpha, g, subset_labels, cgsFlag):
+    r"""Test whether a component satisfies the Streett acceptance condition.
+
+    For every pair, either the component avoids the E-set or it meets the
+    C-set; used to decide whether a component can carry an accepted play.
+    """
     max_col = get_max_colour(g)
 
     # print("MAX COL", max_col)
@@ -1530,6 +1560,7 @@ def check_good(component, s_Alpha, g, subset_labels, cgsFlag):
 
 def build_subgraph(component, g, subset_labels, cgsFlag):
     # print(component)
+    r"""Induced subgraph on a component, preserving labels, colours and words."""
     vertex_set = set(subset_labels)
     # print('VERTEX SET', vertex_set)
     # print(f'component: {component}')
@@ -1593,6 +1624,7 @@ def build_subgraph(component, g, subset_labels, cgsFlag):
 
 
 def get_cycle_path(cycle, subg, g):
+    r"""Recover the concrete vertex sequence of a cycle inside a subgraph."""
     path = [cycle[0]]
     edges = []
 
@@ -1628,6 +1660,7 @@ def get_cycle_path(cycle, subg, g):
 
 
 def subgraph_traversal(subg, vertex_set):
+    r"""Walk a subgraph visiting a required vertex set, returning the path."""
     result = subg.dfs(0)
     cycle = []
 
@@ -1644,6 +1677,7 @@ def subgraph_traversal(subg, vertex_set):
 
 
 def find_prefix(g, cycle):
+    r"""Shortest path from the initial state to a cycle, i.e. the lasso's prefix."""
     paths = {}
     edges = []
 
@@ -1667,6 +1701,7 @@ def find_prefix(g, cycle):
 
 
 def lasso2dict(g):
+    r"""Serialise a lasso as a dict for the WHY-NOT and explanation tools."""
     ldict = {}
 
     '''read list_lasso.txt file and turn it into a list'''
@@ -1699,6 +1734,7 @@ def lasso2dict(g):
 
 
 def whynot():
+    r"""Prompt the user whether to run the WHY-NOT explanation (interactive)."""
     try:
         usr_in = input("Ask WHY_NOT query (Y/N): ").upper()
     except EOFError:
@@ -1712,6 +1748,7 @@ def whynot():
 
 
 def argue():
+    r"""Prompt the user whether to run the dialogical explanation (interactive)."""
     try:
         usr_in = input("Investigate the new lasso (Y/N): ").upper()
     except EOFError:
@@ -1728,6 +1765,7 @@ def argue():
 #     subprocess.call(["python", "arg/arg.py"])
 
 def load_sigma_prime(filename):
+    r"""Read a user-proposed strategy profile sigma' from file, for WHY-NOT."""
     with open(filename, 'r') as f:
         data = f.read()
 
@@ -1778,6 +1816,11 @@ def get_winlose(GPar, strprof):
 
     # sub_gpar = GPar.subgraph(visited_vert)
 
+    r"""Determine which players win under a given strategy profile.
+
+    Replays the profile on the product and reads the priorities occurring
+    infinitely often, which yields the profile's payoff vector.
+    """
     sub_gpar = product_automata(GPar, strprof)
 
     # for v in sub_gpar.vs:
@@ -1847,6 +1890,7 @@ def get_winlose(GPar, strprof):
 
 
 def product_automata(GPar, strprof):
+    r"""Product of the arena with a proposed strategy profile (WHY-NOT replay)."""
     product_graph = Graph(directed=True)
 
     # Create a mapping of vertex pairs to vertex indices in the product graph
@@ -1903,6 +1947,7 @@ def product_automata(GPar, strprof):
 
 
 def get_con_vars(pl_name, modules):
+    r"""Variables controlled by a named player."""
     for d in modules:
         if pl_name in d.get(1, {}):
             # print(f'd {d}')
@@ -1910,6 +1955,7 @@ def get_con_vars(pl_name, modules):
 
 
 def find_prefix_ynot(g, cycle):
+    r"""Prefix search variant used by the WHY-NOT replay."""
     paths = {}
     edges = []
 
@@ -1936,6 +1982,7 @@ def find_prefix_ynot(g, cycle):
 
 
 def short_cyc(g, v):
+    r"""Shortest cycle through a given vertex."""
     l = g.vcount()
     spath = []
 
@@ -1954,6 +2001,7 @@ def short_cyc(g, v):
 
 
 def get_scc_dist(g, c):
+    r"""Distance from the initial state to a strongly connected component."""
     d = g.vcount()
     for v in c:
         # print(v, g.get_shortest_paths(0, to=v))

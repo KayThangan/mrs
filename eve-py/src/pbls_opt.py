@@ -97,6 +97,13 @@ class _OptTotalEncoder:
         h_by_root,
         loop_vertex_whitelist,
     ):
+        r"""Set up the encoder for one fixed *total* lasso length.
+
+        All admissible splits of that total into prefix + loop are encoded at
+        once, each guarded by its own selector variable lambda_L, so a single
+        MaxSAT call chooses the best split instead of the caller looping over
+        candidate loop lengths.
+        """
         self.G = G
         self.players = players
         self.total = int(total_len)
@@ -111,15 +118,37 @@ class _OptTotalEncoder:
         self.vpool = IDPool()
 
     def X(self, t, v):
+        r"""Variable X(t, v): the run is at vertex `v` at time step `t`."""
         return self.vpool.id(f"x@{t}@{v}")
 
     def Lam(self, L):
+        r"""Selector lambda_L: the chosen loop length is `L` (exactly one holds)."""
         return self.vpool.id(f"lam@{L}")
 
     def B(self, L, v):
+        r"""Variable B(L, v): under loop length `L`, vertex `v` lies on the loop."""
         return self.vpool.id(f"b@{L}@{v}")
 
     def _build_hard(self):
+        r"""Hard clauses: everything that must hold of a genuine lasso.
+
+        Shared across all loop lengths: exactly one vertex occupied per step,
+        the run starts at vertex 0, and consecutive steps follow an edge.
+
+        Per candidate loop length L (all guarded by the selector lambda_L, so
+        only the chosen split is constrained): the back-edge x_P = x_total with
+        P = total - L; the definition of loop membership B(L, v); and acceptance.
+
+        Two prunings are folded into the hard clauses rather than left to the
+        solver. Root admissibility rejects a loop root that the prefix cannot
+        reach within P steps or from which no accepting loop of length <= L can
+        start (`h_by_root` is the admissible heuristic from `pbls`). SCC pruning
+        confines loop vertices to components that can host an accepting loop at
+        all -- any accepting loop is strongly connected, so this loses nothing.
+
+        Acceptance uses the same negative parity encoding as `pbls._SatLasso`:
+        forbid each odd priority from being the minimum recurring one.
+        """
         hard = []
         total = self.total
 
@@ -142,7 +171,10 @@ class _OptTotalEncoder:
                     continue
                 hard.append([-self.X(t, u)] + [self.X(t + 1, w) for w in succ[u]])
 
-        # Choose exactly one loop length
+        # Exactly one loop length is selected. Every clause below that depends on
+        # a particular L is guarded by -lam, so it constrains only the split the
+        # solver actually picks; this is what lets one call optimise over all
+        # splits of `total` instead of the caller looping over loop lengths.
         lam_lits = [self.Lam(L) for L in self.loops]
         hard.extend(CardEnc.equals(lits=lam_lits, bound=1, vpool=self.vpool).clauses)
 
@@ -164,7 +196,12 @@ class _OptTotalEncoder:
             P = total - L
             loop_times = range(P, total)
 
-            # Root admissibility pruning
+            # Root admissibility. The loop root x_P must be reachable from the
+            # initial state within P steps, and some accepting loop of length at
+            # most L must be able to start there (h_by_root is the admissible
+            # lower bound from pbls). Both are necessary conditions, so ruling
+            # out the rest cannot remove an optimum -- it only spares the solver
+            # from rediscovering them.
             for v in range(self.N):
                 root_ok = (
                     (v in self.feasible_roots)
@@ -187,12 +224,18 @@ class _OptTotalEncoder:
                 for lit in times:
                     hard.append([-lit, b])
 
-            # SCC pruning: loop vertices must stay in whitelisted SCC union
+            # SCC pruning. Any accepting loop is strongly connected, so it lies
+            # inside a single SCC that already meets every player's acceptance
+            # condition; vertices outside that union cannot occur on the loop.
             for v in range(self.N):
                 if v not in self.loop_vertex_whitelist:
                     hard.append([-lam, -self.B(L, v)])
 
-            # Parity constraints on selected loop
+            # Acceptance: the minimum priority recurring on the loop must be even
+            # for every player. Encoded negatively, as in pbls._SatLasso -- for
+            # each odd q, visiting a q-vertex forces a vertex of some smaller
+            # even priority onto the loop; with no such priority available,
+            # q-vertices are excluded from the loop outright.
             for pl in self.players:
                 pr_to_vs = pr_to_vs_by_player[pl]
                 maxp = maxp_by_player[pl]
@@ -214,6 +257,19 @@ class _OptTotalEncoder:
         return hard
 
     def build_wcnf(self, hard_unsat_loops=None):
+        r"""Assemble the weighted CNF for this total length.
+
+        The hard clauses fix what a lasso is; the soft clauses carry the
+        objective. For a fixed total, minimising the pair (loop_len, prefix_len)
+        lexicographically is achieved by giving selector lambda_L the weight
+        `big * L + P` with `big = total + 2`: since P < big, no accumulation of
+        prefix cost can offset a single unit of loop length, so RC2 orders
+        candidates by loop length first and by prefix length only to break ties.
+        That makes the choice among equal-length optima deterministic.
+
+        Loop lengths already known unsatisfiable from cached UNSAT cores are
+        excluded outright instead of being re-derived.
+        """
         hard_unsat_loops = set(hard_unsat_loops or [])
         wcnf = WCNF()
         hard = self._build_hard()
@@ -239,6 +295,12 @@ class _OptTotalEncoder:
         return wcnf, lam_by_l
 
     def decode_model(self, model_pos, chosen_L):
+        r"""Read the lasso out of a satisfying assignment.
+
+        Recovers the occupied vertex at each step, splits the run at P = total -
+        chosen_L, and returns the standard backend result dict (`lasso`,
+        `prefix_names`, `cycle_names`, `prefix_len`, `loop_len`, `used`).
+        """
         total = self.total
         P = total - chosen_L
 

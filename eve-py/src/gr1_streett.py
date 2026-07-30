@@ -112,6 +112,7 @@ def build_gr1_streett_game(arena, gr1_formula, alphabets):
     init_q = _dsw_delta(dsw, 0, init_val, alphabets)
 
     def add_state(s_idx, q_idx):
+        r"""Add an (arena state, automaton state) pair, returning its index."""
         key = (s_idx, q_idx)
         if key in state_to_idx:
             return state_to_idx[key]

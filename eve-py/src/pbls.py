@@ -157,6 +157,7 @@ class _SatLasso:
     """
 
     def __init__(self, G: Graph, players, P: int, L: int):
+        r"""Fix the graph, the acceptance dimensions, and the prefix/loop lengths P and L."""
         self.G = G
         self.players = players
         self.P = P
@@ -168,12 +169,28 @@ class _SatLasso:
         # Loop membership: Z(v) = OR_{t in [P, P+L-1]} X(t, v)
 
     def X(self, t, v):
+        r"""Variable X(t, v): the run is at vertex `v` at time step `t`."""
         return self.vpool.id(f"x@{t}@{v}")
 
     def Z(self, v):
+        r"""Variable Z(v): vertex `v` is visited somewhere on the loop."""
         return self.vpool.id(f"z@{v}")
 
     def build(self):
+        r"""Emit the CNF asserting "a lasso with prefix P and loop L exists".
+
+        Six blocks, numbered in the body: (1)-(2) the run occupies exactly one
+        vertex per step and starts at vertex 0; (3) consecutive steps follow an
+        edge; (4) the back-edge x_P = x_{P+L} closes the loop; (5) Z(v) is defined
+        as "v occurs on the loop"; (6) acceptance.
+
+        Acceptance is encoded negatively, which is the point worth reading twice:
+        a parity condition holds iff the *minimum* priority recurring on the loop
+        is even, so instead of asserting that directly the encoding forbids every
+        odd priority q from being the minimum -- visiting some q-vertex implies
+        visiting a vertex of some smaller even priority. When no smaller even
+        priority exists, q-vertices are excluded from the loop outright.
+        """
         cnf = CNF()
 
         T = self.P + self.L

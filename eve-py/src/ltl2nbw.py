@@ -14,6 +14,19 @@ from utils import alpha2wordset,evalNBWedge
 
 def ltl2nbw(ltl_fml,alphabets,words=None):
 
+        r"""Translate an LTL formula to a nondeterministic Buchi automaton via ltl2ba.
+
+        Runs the external `ltl2ba` binary (Gastin & Oddoux 2001) and parses its
+        output into an igraph automaton whose edges carry explicit valuation
+        words. `words` restricts that expansion to letters that can actually
+        occur, avoiding the full 2^|AP| enumeration.
+
+        This is the baseline construction; `-t` and `-m` route through
+        `ltl2nbw_tight` for a tight or reduced automaton instead. Which one is
+        used changes the product-lasso space and hence the reported optimum
+        (Remark 1 in the paper), so the compact construction is part of the
+        reproduction command rather than an optional extra.
+        """
         lines = sp.Popen(['../ltl2ba/ltl2ba', '-f', '"%s"' % ltl_fml], stdout=sp.PIPE, stderr=sp.PIPE, encoding='utf8')
 
         out, err = lines.communicate()
@@ -67,6 +80,7 @@ def ltl2nbw(ltl_fml,alphabets,words=None):
         return NBW
         
 def drawnbw(NBW):
+    r"""Draw a nondeterministic Buchi automaton."""
     layout = NBW.layout("kamada_kawai")
     color_dict = {True:"green", False:"red"}
     # NBW.es['label'] = [word for word in NBW.es["word"]]

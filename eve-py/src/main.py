@@ -373,6 +373,13 @@ def main(argv):
     print("Kripke edges", M.ecount())
 
     def _arena_letter_words(alph):
+        r"""The valuation letters that actually occur in the arena.
+
+        A query automaton consumed directly (never determinised) only ever sees
+        these, so its explicit alphabet can be restricted to them instead of
+        enumerating all 2^|AP| words. `nbw2dpw` needs the complete set, so this
+        is applied only on the direct-backend paths.
+        """
         alph_set = set(alph or [])
         words = set()
         for v in M.vs:
@@ -593,18 +600,21 @@ def main(argv):
             owners = owners_from_itd(game)
 
             def _base_idx_from_label(label):
+                r"""Base product index carried in a sequentialised vertex label."""
                 for x in label:
                     if isinstance(x, int):
                         return x
                 return None
 
             def _action_profile_from_label(label):
+                r"""Coalition action profile carried in an intermediate vertex label."""
                 for x in label:
                     if isinstance(x, (set, frozenset, tuple, list)) and not isinstance(x, str):
                         return list(x)
                 return []
 
             def _m_label_from_gpar(base_idx):
+                r"""Arena valuation behind a product vertex, via its 'M-<index>' token."""
                 if base_idx is None:
                     return []
                 for item in GPar.vs[base_idx]["label"]:
@@ -614,6 +624,12 @@ def main(argv):
                 return []
 
             def valuation_fn(v_idx):
+                r"""Valuation of a game vertex, for the GR(1) monitor.
+
+                Needed because the label layout differs between CGS and RMG products and
+                between base and intermediate (deviation) vertices; the GR(1) product
+                game takes this as a callback rather than assuming one layout.
+                """
                 v = game.vs[v_idx]
                 if v["itd"]:
                     base_idx = _base_idx_from_label(v["label"])

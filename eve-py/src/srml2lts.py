@@ -31,12 +31,15 @@ def Arena2LTS(mdl):
     vertex_by_label = {}
 
     def _normalise_label(label):
+        r"""Canonical form of a state label, so equal states share one vertex."""
         return [] if label is None else list(label)
 
     def _label_key(label):
+        r"""Hashable key of a normalised label."""
         return frozenset(_normalise_label(label))
 
     def _add_vertex_once(label):
+        r"""Add a state on first sight, returning the existing vertex otherwise."""
         label = _normalise_label(label)
         key = _label_key(label)
         if key in vertex_by_label:
@@ -48,6 +51,7 @@ def Arena2LTS(mdl):
         return idx
 
     def _direction_from_update(updateCommand, state_label):
+        r"""The joint action labelling a transition, read off the update command."""
         commands = []
         for k, v in updateCommand:
             updateCommand_noguard = without_keys(v, 'guard')
@@ -56,6 +60,13 @@ def Arena2LTS(mdl):
         return getValuation(commands)
 
     def _env_next_label(state_label, direction):
+        r"""Successor state under a joint action.
+
+        The environment's guarded commands are the CGS transition function
+        delta(s, a-vector), which is deterministic in the joint action -- the
+        property that makes each product edge project onto exactly one arena
+        transition.
+        """
         state_label = _normalise_label(state_label)
         try:
             env_input = _normalise_label(direction) + state_label

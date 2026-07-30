@@ -50,16 +50,19 @@ _SHUTDOWN = threading.Event()
 
 
 def _register_proc(proc):
+    r"""Track a spawned solver process so it can be killed on interrupt."""
     with _ACTIVE_PROCS_LOCK:
         _ACTIVE_PROCS.add(proc)
 
 
 def _unregister_proc(proc):
+    r"""Stop tracking a finished solver process."""
     with _ACTIVE_PROCS_LOCK:
         _ACTIVE_PROCS.discard(proc)
 
 
 def _kill_proc_group(proc, sig=signal.SIGKILL):
+    r"""Kill a solver's whole process group (PGSolver spawns children)."""
     try:
         if proc.poll() is None:
             if hasattr(os, "getpgid"):
@@ -71,6 +74,7 @@ def _kill_proc_group(proc, sig=signal.SIGKILL):
 
 
 def _kill_all_children(sig=signal.SIGKILL):
+    r"""Kill every tracked solver process, on timeout or interrupt."""
     with _ACTIVE_PROCS_LOCK:
         procs = list(_ACTIVE_PROCS)
     for proc in procs:
@@ -111,6 +115,7 @@ ECHO_OUTPUT = os.environ.get("YNOT_EXPERIMENT_ECHO_OUTPUT", "0") == "1"
 ALLOW_UNFIXED_ON_DISCOVERY_FAILURE = os.environ.get("YNOT_ALLOW_UNFIXED_ON_DISCOVERY_FAILURE", "0") == "1"
 
 def _default_workers():
+    r"""Default worker count: one per CPU."""
     try:
         return max(1, os.cpu_count() or 1)
     except Exception:
@@ -137,6 +142,7 @@ SUBPROC_TIMEOUT_SEC = float(os.environ.get("PBLS_TIMEOUT", str(DEFAULT_TIMEOUT_S
 
 # ---------- example discovery ----------
 def list_example_targets(root: Path):
+    r"""Collect the benchmark models to run, by suffix (``, `.rml`, `.srml`)."""
     if not root.exists():
         return []
     items = []
@@ -191,23 +197,32 @@ DIRECT_METHOD_RE  = re.compile(r"^\[(DIRECT_[A-Z0-9_]+)\]\s+FOUND\b", re.MULTILI
 METRIC_RE         = re.compile(r"^\[METRIC\]\s+([A-Za-z0-9_]+)=([0-9.]+)\s*$", re.MULTILINE)
 
 def _all_blocks(pattern: re.Pattern, text: str):
+    r"""All matches of a stdout marker pattern."""
     return list(pattern.finditer(text))
 
 def _first_block(pattern: re.Pattern, text: str):
+    r"""First match of a stdout marker pattern, or None."""
     m = pattern.search(text)
     return m.group(1) if m else None
 
 def _last_block(pattern: re.Pattern, text: str):
+    r"""Last match of a stdout marker pattern, or None.
+
+    Markers are emitted once per winner set tried, so for the reported run it
+    is the final occurrence that describes the witness actually returned.
+    """
     matches = _all_blocks(pattern, text)
     return matches[-1].group(1) if matches else None
 
 def _parse_int_list(s: str):
+    r"""Parse a comma-separated integer list from a marker."""
     s = s.strip()
     if not s:
         return []
     return [int(x.strip()) for x in s.split(",") if x.strip()]
 
 def _csv_int(value):
+    r"""Coerce a value to int for the CSV, or "" when absent or malformed."""
     try:
         if value is None or value == "":
             return ""
@@ -217,6 +232,7 @@ def _csv_int(value):
         return ""
 
 def _safe_delta(a, b):
+    r"""Difference of two counts, or "" when either is missing."""
     a = _csv_int(a)
     b = _csv_int(b)
     if a == "" or b == "" or a < 0 or b < 0:
@@ -224,6 +240,7 @@ def _safe_delta(a, b):
     return a - b
 
 def _safe_ratio_pct(part, whole):
+    r"""Percentage reduction, or "" when undefined."""
     part = _csv_int(part)
     whole = _csv_int(whole)
     if part == "" or whole == "" or part < 0 or whole <= 0:
@@ -231,6 +248,7 @@ def _safe_ratio_pct(part, whole):
     return round((100.0 * part) / whole, 2)
 
 def _pair_str(a, b):
+    r"""Format an x/y graph-size cell (states/transitions)."""
     a = _csv_int(a)
     b = _csv_int(b)
     if a == "" or b == "" or a < 0 or b < 0:
@@ -238,18 +256,21 @@ def _pair_str(a, b):
     return f"{a}/{b}"
 
 def _time_seconds(ms):
+    r"""Milliseconds to seconds, rounded, as reported in the tables."""
     ms = _csv_int(ms)
     if ms == "" or ms < 0:
         return ""
     return round(ms / 1000.0, 3)
 
 def _count_csv_items(inner: str):
+    r"""Count comma-separated items in a marker payload."""
     inner = (inner or "").strip()
     if not inner:
         return 0
     return len([x for x in inner.split(",") if x.strip()])
 
 def _split_winner_names(inner: str):
+    r"""Split a winner-set marker into player names."""
     inner = (inner or "").strip()
     if not inner:
         return []
@@ -271,6 +292,7 @@ def winner_token_from_meta(meta):
     return ""
 
 def append_winner_flag(flag_set, winner_set):
+    r"""Add `--winner-set W` to a flag set, fixing W for the run."""
     out = dict(flag_set)
     flags = list(out.get("flags", []))
     if winner_set:
@@ -281,11 +303,19 @@ def append_winner_flag(flag_set, winner_set):
     return out
 
 def _run_is_success(row):
+    r"""True when a run finished without timing out or erroring."""
     return row.get("run_status") == "ok" and _csv_int(row.get("time_ms", -1)) != "" and _csv_int(row.get("time_ms", -1)) >= 0
 
 # ---------- parsing meta ----------
 def parse_meta(stdout: str):
     # Kripke stats
+    r"""Extract every measurement from one run's stdout.
+
+    Reads the arena, product, hat{H}_W and witness-graph sizes, the winner
+    set, the lasso, and the phase timings from the markers the solver prints
+    ([MRS_GRAPH], [METRIC], [FORMULA_TYPE], ...). This is where a raw run
+    becomes a table row.
+    """
     m_states = KRIPKE_STATES_RE.search(stdout)
     m_edges  = KRIPKE_EDGES_RE.search(stdout)
     kripke_states = int(m_states.group(1)) if m_states else -1
@@ -483,6 +513,7 @@ def parse_selected_witness_counts(stdout: str):
 
 # ---------- runner with hard 10-minute kill ----------
 def _link_or_copy(src: Path, dst: Path):
+    r"""Symlink a dependency into a worker's sandbox, copying if links fail."""
     if dst.exists() or dst.is_symlink():
         return
     try:
@@ -601,11 +632,13 @@ def run_pbls(example_path: Path, problem, flags, run_id=None):
             shutil.rmtree(run_parent, ignore_errors=True)
 
 def _safe_filename_part(text):
+    r"""Sanitise a string for use in a log file name."""
     text = str(text or "")
     text = re.sub(r"[^A-Za-z0-9_.-]+", "_", text)
     return text.strip("_") or "run"
 
 def write_run_logs(game, method_label, stdout, stderr):
+    r"""Persist one run's stdout and stderr for auditing."""
     RAW_LOG_DIR.mkdir(parents=True, exist_ok=True)
     game_part = _safe_filename_part(Path(game).stem)
     method_part = _safe_filename_part(method_label)
@@ -616,6 +649,7 @@ def write_run_logs(game, method_label, stdout, stderr):
     return stdout_path, stderr_path
 
 def construction_mode(tight_flag, small_flag):
+    r"""Name the automaton construction implied by the `-t` / `-m` flags."""
     if tight_flag and small_flag:
         return "tight+spot-small"
     if tight_flag:
@@ -625,6 +659,7 @@ def construction_mode(tight_flag, small_flag):
     return "ltl2ba"
 
 def method_label_for(construction, backend):
+    r"""Label a run by construction and lasso backend, as used in the tables."""
     if construction == "ltl2ba" and backend["name"] == "legacy_eve":
         return "eve"
     parts = []
@@ -638,6 +673,13 @@ def method_label_for(construction, backend):
     return "+".join(parts)
 
 def build_flag_sets():
+    r"""The set of runs compared for every benchmark.
+
+    EVE's non-optimising extractor, the compact exact-enumeration baseline,
+    MRS, and the standard-product enumeration ablation -- all on the same
+    EVE-selected winner set, so the comparison isolates the search procedure
+    from the construction.
+    """
     runs = [
         {
             "method_label": "eve",
@@ -733,6 +775,7 @@ def build_flag_sets():
     return runs
 
 def enrich_row(row):
+    r"""Derive the reduction and delta columns from one row's raw counts."""
     product_states = row.get("product_gpar_states", -1)
     product_edges = row.get("product_gpar_edges", -1)
     hatH_states = row.get("hatH_states", -1)
@@ -785,6 +828,11 @@ def enrich_row(row):
 def enrich_against_legacy_eve(rows):
     # Baseline for the reviewer-facing isolation: same baseline ltl2ba
     # construction, normal EVE witness extraction.
+    r"""Add the columns comparing each run to plain EVE.
+
+    Same baseline ltl2ba construction, normal EVE witness extraction: this is
+    the reference the witness-length claims are stated against.
+    """
     baselines = {}
     for row in rows:
         if row.get("construction_mode") == "ltl2ba" and row.get("search_backend") == "legacy_eve":
@@ -810,6 +858,7 @@ def enrich_against_legacy_eve(rows):
     return rows
 
 def aggregate_repeated_rows(rows):
+    r"""Collapse repeated runs of the same (game, method) into their median."""
     grouped = {}
     for row in rows:
         grouped.setdefault((row.get("game"), row.get("method")), []).append(row)
@@ -842,10 +891,12 @@ def aggregate_repeated_rows(rows):
     return out
 
 def prepare_rows(rows):
+    r"""Aggregate repeats, then derive all comparison columns."""
     enriched = [enrich_row(dict(row)) for row in aggregate_repeated_rows(rows)]
     return enrich_against_legacy_eve(enriched)
 
 def write_rows(csv_path, header, rows):
+    r"""Write the full per-run CSV."""
     enriched = prepare_rows(rows)
     with open(csv_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=header)
@@ -854,18 +905,21 @@ def write_rows(csv_path, header, rows):
             writer.writerow(row)
 
 def _row_by_method(rows, method):
+    r"""Pick the row for one method from a game's rows."""
     for row in rows:
         if row.get("method") == method:
             return row
     return {}
 
 def _prefer_row(*rows):
+    r"""First non-empty row among the candidates."""
     for row in rows:
         if row:
             return row
     return {}
 
 def write_paper_table_rows(csv_path, rows):
+    r"""Project the per-run CSV into the paper's table layout, one row per game."""
     enriched = prepare_rows(rows)
     by_game = {}
     for row in enriched:
@@ -986,6 +1040,7 @@ def build_result_row(game, example_path, flag_set, time_ms, run_status, return_c
                      meta, orig_states, orig_trans, hatH_source, min_states,
                      min_trans, stdout_log, stderr_log, stdout, stderr,
                      repeat_idx=1, winner_info=None):
+    r"""Assemble one CSV row from a completed run and its parsed markers."""
     command = " ".join([sys.executable, str(MAIN_PY), flag_set["problem"], str(example_path), *flag_set["flags"]])
     winner_info = winner_info or {}
     return {
@@ -1077,6 +1132,12 @@ def build_result_row(game, example_path, flag_set, time_ms, run_status, return_c
     }
 
 def winner_discovery_flag_set():
+    r"""The flag set for the winner-set discovery pass.
+
+    MRS takes W as input, so the harness first runs EVE to select one and
+    then pins every compared method to it -- otherwise the methods could
+    answer about different payoff vectors.
+    """
     run = {
         "method_label": "winner-discovery",
         "paper_column": "WinnerDiscovery",
@@ -1104,6 +1165,7 @@ def winner_discovery_flag_set():
     return run
 
 def discover_winner_sets(targets):
+    r"""Run the discovery pass over all benchmarks, in parallel."""
     discovery = {}
     flag_set = winner_discovery_flag_set()
     workers = max(1, EXPERIMENT_WORKERS)
@@ -1145,6 +1207,7 @@ def discover_winner_sets(targets):
     return discovery
 
 def build_tasks(targets, flag_sets, winner_infos):
+    r"""Expand benchmarks x flag sets x repeats into the run queue."""
     tasks = []
     seq = 0
     for p in targets:
@@ -1163,6 +1226,7 @@ def build_tasks(targets, flag_sets, winner_infos):
 
 # ---------- main ----------
 def main():
+    r"""Discover winner sets, run every benchmark and method, write the CSVs."""
     targets = list_example_targets(EXAMPLES_DIR)
     if not targets:
         print(f"No examples found at: {EXAMPLES_DIR}")

@@ -518,18 +518,21 @@ def compute_pun_gr1(pl_idx, pl_name, PUN, TTPG, GPar, M, modules, cgsFlag, stree
         return PUN
 
     def _base_idx_from_label(label):
+        r"""Base product index carried in a sequentialised vertex label."""
         for x in label:
             if isinstance(x, int):
                 return x
         return None
 
     def _action_profile_from_label(label):
+        r"""Coalition action profile carried in an intermediate vertex label."""
         for x in label:
             if isinstance(x, (set, frozenset, tuple, list)) and not isinstance(x, str):
                 return list(x)
         return []
 
     def _m_label_from_gpar(base_idx):
+        r"""Arena valuation behind a product vertex, via its 'M-<index>' token."""
         if base_idx is None:
             return []
         for item in GPar.vs[base_idx]["label"]:
@@ -539,6 +542,12 @@ def compute_pun_gr1(pl_idx, pl_name, PUN, TTPG, GPar, M, modules, cgsFlag, stree
         return []
 
     def valuation_fn(v_idx):
+        r"""Valuation of a deviation-game vertex, for the GR(1) punishment monitor.
+
+        Base vertices carry the arena valuation; intermediate vertices carry the
+        coalition's committed action on top of it, since punishment is decided
+        after the coalition has moved and before the deviator replies.
+        """
         v = game.vs[v_idx]
         if v["itd"]:
             base_idx = _base_idx_from_label(v["label"])

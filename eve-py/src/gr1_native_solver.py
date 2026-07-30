@@ -89,6 +89,7 @@ class NativeGR1GoalInfo:
     doubly exponential (Theorem 2).
     """
     def __init__(self, idx, name, formula, alphabets):
+        r"""Parse a player's GR(1) goal into assumption and guarantee conjunct lists."""
         self.idx = idx
         self.name = name
         self.formula = formula
@@ -99,9 +100,16 @@ class NativeGR1GoalInfo:
         self.n = len(self.guarantees)
 
     def init_state(self, valuation):
+        r"""Initial monitor state: both conjunct indices at 0."""
         return self.next_state((0, 0), valuation)
 
     def next_state(self, state, valuation):
+        r"""Advance the monitor on one valuation.
+
+        Each index cycles through its own conjunct list, moving on whenever the
+        current conjunct holds (`gr1.update_index`). Index 0 recurring therefore
+        witnesses that every conjunct on that side recurs.
+        """
         a_idx, g_idx = state
         valuation = set(valuation) if valuation is not None else set()
         a_next = update_index(a_idx, self.assumptions, valuation)
@@ -109,6 +117,12 @@ class NativeGR1GoalInfo:
         return a_next, g_next
 
     def streett_pair_sets(self, G, attr_key="gr1_state"):
+        r"""The goal as Streett pairs over product states.
+
+        A GR(1) implication holds iff either some assumption stops recurring or
+        every guarantee keeps recurring, which is exactly a Streett condition on
+        the monitor indices -- no LTL automaton and no determinisation.
+        """
         if self.m == 0:
             E = set(range(G.vcount()))
         else:
@@ -174,6 +188,7 @@ class NativeGR1SpecInfo:
     through `_product_with_nbw` instead.
     """
     def __init__(self, formula, alphabets):
+        r"""Parse the queried GR(1) specification into assumptions and guarantees."""
         self.formula = formula
         self.alphabets = list(alphabets) if alphabets is not None else []
         self.alpha_set = set(self.alphabets)
@@ -182,9 +197,11 @@ class NativeGR1SpecInfo:
         self.n = len(self.guarantees)
 
     def init_state(self, valuation):
+        r"""Initial monitor state for the queried specification."""
         return self.next_state((0, 0), valuation)
 
     def next_state(self, state, valuation):
+        r"""Advance the specification monitor on one valuation."""
         a_idx, g_idx = state
         valuation = set(valuation) if valuation is not None else set()
         a_next = update_index(a_idx, self.assumptions, valuation)
@@ -192,6 +209,7 @@ class NativeGR1SpecInfo:
         return a_next, g_next
 
     def streett_pair_sets(self, G, attr_key="spec_gr1_state"):
+        r"""The queried specification as Streett pairs over product states."""
         if self.m == 0:
             E = set(range(G.vcount()))
         else:
@@ -1217,6 +1235,7 @@ def _product_with_spec_gr1(base_graph, spec_info, cgsFlag):
 
     def valuation_fn_from_base_vertex(v):
         # base graph is native GPar-like, so val carries the same signal used in DPW conversion
+        r"""Valuation of a base product vertex, as the specification monitor sees it."""
         return list(v["val"]) if v["val"] is not None else []
 
     if cgsFlag:
@@ -1359,6 +1378,7 @@ def _product_with_nbw(base_graph, NBW_prop, alphabets, cgsFlag):
     base_m_idx = base_graph.vs["m_idx"] if "m_idx" in base_v_attrs else [base_idx for base_idx in range(base_graph.vcount())]
 
     def valuation_word(base_idx):
+        r"""Project a vertex's valuation onto the query alphabet."""
         val = base_vals[base_idx]
         items = set(list(val) if val is not None else []).intersection(alph)
         return set([""]) if not items else set(items)
@@ -1367,6 +1387,7 @@ def _product_with_nbw(base_graph, NBW_prop, alphabets, cgsFlag):
     queue = []
 
     def add_state(base_idx, q):
+        r"""Add a (graph state, automaton state) pair, returning its index."""
         key = (base_idx, q)
         if key in state_to_idx:
             return state_to_idx[key]
@@ -1436,13 +1457,16 @@ def _product_with_nbw(base_graph, NBW_prop, alphabets, cgsFlag):
 class _ImplicitGraphStats:
     r"""Vertex/edge counts of a product that is never materialised."""
     def __init__(self, states, edges):
+        r"""Record counts for a product that is deliberately never materialised."""
         self._states = int(states)
         self._edges = int(edges)
 
     def vcount(self):
+        r"""Number of product states (counted, not stored)."""
         return self._states
 
     def ecount(self):
+        r"""Number of product transitions (counted, not stored)."""
         return self._edges
 
 
@@ -1461,6 +1485,7 @@ def _nbw_product_stats_with_edge_multiplicity(base_graph, NBW_prop, alphabets, c
     base_vals = base_graph.vs["val"] if "val" in base_v_attrs else [None for _ in range(base_graph.vcount())]
 
     def valuation_word(base_idx):
+        r"""Project a vertex's valuation onto the query alphabet."""
         val = base_vals[base_idx]
         items = set(list(val) if val is not None else []).intersection(alph)
         return set([""]) if not items else set(items)
@@ -1743,6 +1768,7 @@ def _product_arrays_with_nbw_on_the_fly(base_graph, NBW_prop, alphabets, cgsFlag
     base_m_idx = base_graph.vs["m_idx"] if "m_idx" in base_v_attrs else [base_idx for base_idx in range(base_graph.vcount())]
 
     def valuation_word(base_idx):
+        r"""Project a vertex's valuation onto the query alphabet."""
         val = base_vals[base_idx]
         items = set(list(val) if val is not None else []).intersection(alph)
         return set([""]) if not items else set(items)
@@ -1759,6 +1785,7 @@ def _product_arrays_with_nbw_on_the_fly(base_graph, NBW_prop, alphabets, cgsFlag
     queue = []
 
     def add_state(base_idx, q):
+        r"""Number a product state on first discovery and queue it for expansion."""
         key = (base_idx, q)
         hit = state_to_idx.get(key)
         if hit is not None:
@@ -2182,6 +2209,7 @@ def _minimise_lasso_by_valuation(G_witness, lasso_res):
         )
 
     def display_name(name):
+        r"""Printable name of a product state."""
         for attr in display_attrs:
             try:
                 display_idx = G_witness.vs.find(name=name)[attr]
@@ -2200,6 +2228,12 @@ def _minimise_lasso_by_valuation(G_witness, lasso_res):
         return name
 
     def better_rep(old, new):
+        r"""Prefer the shorter of two lassos with the same projected valuation
+        sequence.
+
+        Ties are broken by loop length and then prefix length, matching the
+        ordering the exact backends use, so the choice stays deterministic.
+        """
         if old is None:
             return new
         try:
@@ -2224,6 +2258,7 @@ def _minimise_lasso_by_valuation(G_witness, lasso_res):
         return None
 
     def tok_at(t):
+        r"""Valuation token of a lasso position, the unit the projection compares."""
         if t < m:
             return u_tokens[t]
         return v_tokens[(t - m) % n]
@@ -2532,6 +2567,12 @@ def _solve_existence_on_candidate(G_candidate, goal_infos, winners, prob, pf, PF
         return res
 
     def _is_unsat_within_bound(ex):
+        r"""True when the search failed because of the incumbent length bound.
+
+        Distinguishes "no witness at all on this candidate" from "no witness
+        shorter than the best one found so far": only the former lets the
+        candidate be discarded outright.
+        """
         msg = str(ex)
         return (
             ("No accepting lasso" in msg)
@@ -2989,6 +3030,7 @@ def _run_native_gr1_core(prob, modules, GPar, goal_infos, M, cgsFlag, pf, DPW_pr
 
         if os.environ.get("YNOT_GRAPH_COUNT_ONLY", "0") == "1":
             def _acceptance_count_graph(base_graph):
+                r"""Build the acceptance graph for size reporting only, skipping the search."""
                 if base_graph is None or base_graph.vcount() == 0:
                     return Graph(directed=True)
                 if (pf is not None) and (not is_gr1(pf)) and NBW_prop is not None:

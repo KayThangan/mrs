@@ -107,6 +107,7 @@ def build_gr1_product_game(game, gr1_formula, alphabets, valuation_fn):
     delta_cache = {}
 
     def _monitor_next(q_state, valuation):
+        r"""Advance the GR(1) monitor on a vertex's valuation."""
         a_idx, g_idx = q_state
         valuation = set(_normalize_val(valuation)).intersection(alpha_set)
         a_next = update_index(a_idx, assumptions, valuation)
@@ -118,6 +119,7 @@ def build_gr1_product_game(game, gr1_formula, alphabets, valuation_fn):
     init_q = _monitor_next((0, 0), init_val)
 
     def add_state(s_idx, q_idx):
+        r"""Add a (game state, monitor state) pair, returning its index."""
         key = (s_idx, q_idx)
         if key in state_to_idx:
             return state_to_idx[key]

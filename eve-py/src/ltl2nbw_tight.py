@@ -164,12 +164,14 @@ def _merge_simulation_equiv(nbw):
     parent = list(range(n))
 
     def find(x):
+        r"""Union-find lookup with path compression."""
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]
         return x
 
     def union(a, b):
+        r"""Union-find merge of two simulation-equivalent states."""
         ra = find(a)
         rb = find(b)
         if ra != rb:

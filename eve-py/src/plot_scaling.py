@@ -36,6 +36,13 @@ FAMILY_COLOURS = {
 
 
 def load_rows(csv_path):
+    r"""Read a scaling CSV into plot rows, one per (family, x, runtime) point.
+
+    `time_ms == -1` marks a timeout. Only the *first* timeout of each family is
+    kept as a point (drawn as an X on the timeout line); later rows for that
+    family were skipped rather than run, so plotting them would suggest
+    measurements that were never taken.
+    """
     rows = []
     with open(csv_path, newline="") as f:
         for row in csv.DictReader(f):
@@ -54,6 +61,12 @@ def load_rows(csv_path):
 
 
 def main():
+    r"""Render one scaling CSV as a runtime panel of the paper's scaling figure.
+
+    Wall-clock seconds on a logarithmic axis, one curve per case-and-method
+    family, with the timeout drawn as a horizontal cutoff and crosses marking
+    each family's first timeout.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("csv_path", type=Path)
     ap.add_argument("out_png", type=Path)

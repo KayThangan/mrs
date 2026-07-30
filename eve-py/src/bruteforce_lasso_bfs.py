@@ -103,6 +103,7 @@ def _find_cycle_of_length(g, root, cycle_len, players):
     result = [None]  # use list to allow mutation in nested scope
 
     def dfs(u, depth):
+        r"""Depth-first search for a cycle of exactly the requested length."""
         if result[0] is not None:
             return
 

@@ -126,6 +126,7 @@ t_ignore  = ' \t\r'
 
 # Error handling rule
 def t_error(t):
+    r"""Report an unexpected character and skip it (lexer error rule)."""
     print("Illegal character '%s'" % t.value[0])
     t.lexer.skip(1)
 
