@@ -1,0 +1,48 @@
+-- Real-world scenario: airport_gates
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F gatea);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F gateb);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F gatec);
+
+module environment controls idle, prep_gatea, prep_gateb, prep_gatec, gatea, gateb, gatec
+ init
+ :: true ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+ update
+   :: idle and a1 and !a2 and !a3 ~> idle' := false, prep_gatea' := true, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: idle and a2 and !a1 and !a3 ~> idle' := false, prep_gatea' := false, prep_gateb' := true, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: idle and a3 and !a1 and !a2 ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := true, gatea' := false, gateb' := false, gatec' := false;
+   :: idle and !( (a1 and !a2 and !a3) or (a2 and !a1 and !a3) or (a3 and !a1 and !a2) ) ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: prep_gatea ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := true, gateb' := false, gatec' := false;
+   :: prep_gateb ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := true, gatec' := false;
+   :: prep_gatec ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := true;
+   :: gatea ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: gateb ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: gatec ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+
+property
+ :: (G F idle) -> (G F gatea and G F gateb and G F gatec);

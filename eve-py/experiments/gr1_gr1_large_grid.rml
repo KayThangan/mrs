@@ -1,0 +1,70 @@
+-- Real-world large: five grid controllers balancing five substations.
+-- GR(1) goals and GR(1) property.
+
+module ctrl1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F g1);
+
+module ctrl2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F g2);
+
+module ctrl3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F g3);
+
+module ctrl4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: (G F a4) -> (G F g4);
+
+module ctrl5 controls a5
+ init
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ update
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ goal
+ :: (G F a5) -> (G F g5);
+
+module environment controls idle,g1,g2,g3,g4,g5
+ init
+ :: true ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ update
+ :: idle and (a1 and !a2 and !a3 and !a4 and !a5) ~> idle' := false, g1' := true, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: idle and (!a1 and a2 and !a3 and !a4 and !a5) ~> idle' := false, g1' := false, g2' := true, g3' := false, g4' := false, g5' := false;
+ :: idle and (!a1 and !a2 and a3 and !a4 and !a5) ~> idle' := false, g1' := false, g2' := false, g3' := true, g4' := false, g5' := false;
+ :: idle and (!a1 and !a2 and !a3 and a4 and !a5) ~> idle' := false, g1' := false, g2' := false, g3' := false, g4' := true, g5' := false;
+ :: idle and (!a1 and !a2 and !a3 and !a4 and a5) ~> idle' := false, g1' := false, g2' := false, g3' := false, g4' := false, g5' := true;
+ :: g1 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g2 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g3 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g4 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g5 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+
+property
+ :: (G F g1) and (G F g3);

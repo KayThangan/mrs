@@ -1,0 +1,34 @@
+-- Real-world small: two dispatchers serving two request queues.
+-- GR(1) goals, LTL property.
+
+module dispatcher1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F req1);
+
+module dispatcher2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F req2);
+
+module environment controls idle,req1,req2
+ init
+ :: true ~> idle' := true, req1' := false, req2' := false;
+ update
+ :: idle and (a1 and !a2) ~> idle' := false, req1' := true, req2' := false;
+ :: idle and (!a1 and a2) ~> idle' := false, req1' := false, req2' := true;
+ :: req1 ~> idle' := true, req1' := false, req2' := false;
+ :: req2 ~> idle' := true, req1' := false, req2' := false;
+
+property
+ :: F !idle;

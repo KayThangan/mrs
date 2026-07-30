@@ -1,0 +1,70 @@
+-- Real-world large: five drones servicing five zones.
+-- LTL-LTL: goals and property use X to stay in full LTL (not GR(1)).
+
+module drone1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: G F (z1 and X idle);
+
+module drone2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: G F (z2 and X idle);
+
+module drone3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: G F (z3 and X idle);
+
+module drone4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: G F (z4 and X idle);
+
+module drone5 controls a5
+ init
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ update
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ goal
+ :: G F (z5 and X idle);
+
+module environment controls idle,z1,z2,z3,z4,z5
+ init
+ :: true ~> idle' := true, z1' := false, z2' := false, z3' := false, z4' := false, z5' := false;
+ update
+ :: idle and (a1 and !a2 and !a3 and !a4 and !a5) ~> idle' := false, z1' := true, z2' := false, z3' := false, z4' := false, z5' := false;
+ :: idle and (!a1 and a2 and !a3 and !a4 and !a5) ~> idle' := false, z1' := false, z2' := true, z3' := false, z4' := false, z5' := false;
+ :: idle and (!a1 and !a2 and a3 and !a4 and !a5) ~> idle' := false, z1' := false, z2' := false, z3' := true, z4' := false, z5' := false;
+ :: idle and (!a1 and !a2 and !a3 and a4 and !a5) ~> idle' := false, z1' := false, z2' := false, z3' := false, z4' := true, z5' := false;
+ :: idle and (!a1 and !a2 and !a3 and !a4 and a5) ~> idle' := false, z1' := false, z2' := false, z3' := false, z4' := false, z5' := true;
+ :: z1 ~> idle' := true, z1' := false, z2' := false, z3' := false, z4' := false, z5' := false;
+ :: z2 ~> idle' := true, z1' := false, z2' := false, z3' := false, z4' := false, z5' := false;
+ :: z3 ~> idle' := true, z1' := false, z2' := false, z3' := false, z4' := false, z5' := false;
+ :: z4 ~> idle' := true, z1' := false, z2' := false, z3' := false, z4' := false, z5' := false;
+ :: z5 ~> idle' := true, z1' := false, z2' := false, z3' := false, z4' := false, z5' := false;
+
+property
+ :: G F ((z1 or z2 or z3 or z4 or z5) and X idle);

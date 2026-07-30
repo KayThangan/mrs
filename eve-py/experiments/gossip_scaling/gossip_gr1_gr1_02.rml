@@ -1,0 +1,25 @@
+-- Gossip protocol with 2 servers: GR(1) goals and a GR(1) specification
+-- System (player 0) is server1; the property is the system objective.
+
+  module server1 controls s1,g1
+   init
+   :: true ~> s1' := true,g1':=false;
+   update
+   :: s1 ~> s1' := false,g1':=true;
+   :: s1 ~> s1' := true,g1':=false;
+   :: (g2) and g1 ~> s1' := true,g1':=false;
+   goal
+  :: true -> (G F g1);
+
+  module server2 controls s2,g2
+   init
+   :: true ~> s2' := true,g2':=false;
+   update
+   :: s2 ~> s2' := false,g2':=true;
+   :: s2 ~> s2' := true,g2':=false;
+   :: (g1) and g2 ~> s2' := true,g2':=false;
+   goal
+   :: true -> (G F g2);
+
+   property
+   :: true -> (G F ((g1 and g2)));

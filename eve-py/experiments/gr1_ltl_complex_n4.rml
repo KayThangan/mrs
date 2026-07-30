@@ -1,0 +1,61 @@
+-- Extreme test (complex): gr1_ltl with 4 agents and prep states
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F s1);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F s2);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F s3);
+
+module p4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: (G F a4) -> (G F s4);
+
+module environment controls idle, prep1, prep2, prep3, prep4, s1, s2, s3, s4
+ init
+ :: true ~> idle' := true, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+ update
+   :: idle and a1 and !a2 and !a3 and !a4 ~> idle' := false, prep1' := true, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: idle and a2 and !a1 and !a3 and !a4 ~> idle' := false, prep1' := false, prep2' := true, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: idle and a3 and !a1 and !a2 and !a4 ~> idle' := false, prep1' := false, prep2' := false, prep3' := true, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: idle and a4 and !a1 and !a2 and !a3 ~> idle' := false, prep1' := false, prep2' := false, prep3' := false, prep4' := true, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: idle and !( (a1 and !a2 and !a3 and !a4) or (a2 and !a1 and !a3 and !a4) or (a3 and !a1 and !a2 and !a4) or (a4 and !a1 and !a2 and !a3) ) ~> idle' := true, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: prep1 ~> idle' := false, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := true, s2' := false, s3' := false, s4' := false;
+   :: prep2 ~> idle' := false, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := true, s3' := false, s4' := false;
+   :: prep3 ~> idle' := false, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := true, s4' := false;
+   :: prep4 ~> idle' := false, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := true;
+   :: s1 ~> idle' := true, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: s2 ~> idle' := true, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: s3 ~> idle' := true, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+   :: s4 ~> idle' := true, prep1' := false, prep2' := false, prep3' := false, prep4' := false, s1' := false, s2' := false, s3' := false, s4' := false;
+
+property
+ :: G F ((s1 or s2 or s3 or s4) and X idle);

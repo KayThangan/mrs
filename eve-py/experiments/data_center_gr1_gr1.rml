@@ -1,0 +1,42 @@
+-- Data center maintenance: GR(1) goals + GR(1) property
+
+module server1 controls m1
+  init
+  :: true ~> m1' := true;
+  :: true ~> m1' := false;
+  update
+  :: true ~> m1' := true;
+  :: true ~> m1' := false;
+  goal
+  :: (G F m1) -> (G F healthy);
+
+module server2 controls m2
+  init
+  :: true ~> m2' := true;
+  :: true ~> m2' := false;
+  update
+  :: true ~> m2' := true;
+  :: true ~> m2' := false;
+  goal
+  :: (G F m2) -> (G F healthy);
+
+module server3 controls m3
+  init
+  :: true ~> m3' := true;
+  :: true ~> m3' := false;
+  update
+  :: true ~> m3' := true;
+  :: true ~> m3' := false;
+  goal
+  :: (G F m3) -> (G F healthy);
+
+module environment controls healthy,degraded,overload,tick
+  init
+  :: true ~> healthy' := true, degraded' := false, overload' := false, tick' := true;
+  update
+  :: (m1 and m2 and m3) ~> healthy' := true,  degraded' := false, overload' := false, tick' := true;
+  :: (m1 or m2 or m3) and !(m1 and m2 and m3) ~> healthy' := false, degraded' := true,  overload' := false, tick' := true;
+  :: !(m1 or m2 or m3) ~> healthy' := false, degraded' := false, overload' := true,  tick' := true;
+
+property
+  :: (G F tick) -> (G F healthy);

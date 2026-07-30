@@ -1,0 +1,48 @@
+-- Real-world scenario: hospital_triage
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F p1);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F p2);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F p3);
+
+module environment controls idle, prep_p1, prep_p2, prep_p3, p1, p2, p3
+ init
+ :: true ~> idle' := true, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := false, p2' := false, p3' := false;
+ update
+   :: idle and a1 and !a2 and !a3 ~> idle' := false, prep_p1' := true, prep_p2' := false, prep_p3' := false, p1' := false, p2' := false, p3' := false;
+   :: idle and a2 and !a1 and !a3 ~> idle' := false, prep_p1' := false, prep_p2' := true, prep_p3' := false, p1' := false, p2' := false, p3' := false;
+   :: idle and a3 and !a1 and !a2 ~> idle' := false, prep_p1' := false, prep_p2' := false, prep_p3' := true, p1' := false, p2' := false, p3' := false;
+   :: idle and !( (a1 and !a2 and !a3) or (a2 and !a1 and !a3) or (a3 and !a1 and !a2) ) ~> idle' := true, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := false, p2' := false, p3' := false;
+   :: prep_p1 ~> idle' := false, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := true, p2' := false, p3' := false;
+   :: prep_p2 ~> idle' := false, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := false, p2' := true, p3' := false;
+   :: prep_p3 ~> idle' := false, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := false, p2' := false, p3' := true;
+   :: p1 ~> idle' := true, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := false, p2' := false, p3' := false;
+   :: p2 ~> idle' := true, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := false, p2' := false, p3' := false;
+   :: p3 ~> idle' := true, prep_p1' := false, prep_p2' := false, prep_p3' := false, p1' := false, p2' := false, p3' := false;
+
+property
+ :: G F ((p1 or p2 or p3) and X idle);

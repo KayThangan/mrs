@@ -1,0 +1,24 @@
+-- Client-server (Dispatch Centre) with 1 agent: GR(1) goals and an LTL specification
+-- System (player 0) is the environment module; the property is the system objective.
+
+  module p1 controls a1
+   init
+   :: true ~> a1' := true;
+   :: true ~> a1' := false;
+   update
+   :: true ~> a1' := true;
+   :: true ~> a1' := false;
+   goal
+   :: true -> (G F (s1 or s2));
+
+  module environment controls s0,s1,s2
+   init
+   :: true ~> s0' := true, s1' := false, s2' := false;
+   update
+   :: s0 and a1 ~> s0' := false, s1' := true, s2' := false;
+   :: s1 and !a1 ~> s0' := true, s1' := false, s2' := false;
+   :: s1 and a1 ~> s0' := false, s1' := false, s2' := true;
+   :: s2 ~> s0' := false, s1' := false, s2' := true;
+
+   property
+   :: ! G s0;

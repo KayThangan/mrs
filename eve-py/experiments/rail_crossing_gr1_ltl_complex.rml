@@ -1,0 +1,35 @@
+-- Real-world scenario: rail_crossing
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F track1);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F track2);
+
+module environment controls idle, prep_track1, prep_track2, track1, track2
+ init
+ :: true ~> idle' := true, prep_track1' := false, prep_track2' := false, track1' := false, track2' := false;
+ update
+   :: idle and a1 and !a2 ~> idle' := false, prep_track1' := true, prep_track2' := false, track1' := false, track2' := false;
+   :: idle and a2 and !a1 ~> idle' := false, prep_track1' := false, prep_track2' := true, track1' := false, track2' := false;
+   :: idle and !( (a1 and !a2) or (a2 and !a1) ) ~> idle' := true, prep_track1' := false, prep_track2' := false, track1' := false, track2' := false;
+   :: prep_track1 ~> idle' := false, prep_track1' := false, prep_track2' := false, track1' := true, track2' := false;
+   :: prep_track2 ~> idle' := false, prep_track1' := false, prep_track2' := false, track1' := false, track2' := true;
+   :: track1 ~> idle' := true, prep_track1' := false, prep_track2' := false, track1' := false, track2' := false;
+   :: track2 ~> idle' := true, prep_track1' := false, prep_track2' := false, track1' := false, track2' := false;
+
+property
+ :: G F ((track1 or track2) and X idle);

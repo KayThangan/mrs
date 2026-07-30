@@ -1,0 +1,33 @@
+-- Example derived from: Synthesizing a Lego Forklift Controller in GR(1)
+-- Simplified forklift controller with station pickup/drop cycle.
+-- GR(1) goals and GR(1) property.
+
+module forklift controls move,lift,drop
+ init
+ :: true ~> move' := true;
+ :: true ~> move' := false;
+ :: true ~> lift' := true;
+ :: true ~> lift' := false;
+ :: true ~> drop' := true;
+ :: true ~> drop' := false;
+ update
+ :: true ~> move' := true;
+ :: true ~> move' := false;
+ :: true ~> lift' := true;
+ :: true ~> lift' := false;
+ :: true ~> drop' := true;
+ :: true ~> drop' := false;
+ goal
+ :: (G F lift) -> (G F loaded);
+ 
+module environment controls atA,atB,loaded,delivered
+ init
+ :: true ~> atA' := true, atB' := false, loaded' := false, delivered' := false;
+ update
+ :: atA and (lift and !loaded) ~> atA' := true, atB' := false, loaded' := true, delivered' := false;
+ :: atA and (move and loaded) ~> atA' := false, atB' := true, loaded' := true, delivered' := false;
+ :: atB and (drop and loaded) ~> atA' := false, atB' := true, loaded' := false, delivered' := true;
+ :: delivered ~> atA' := true, atB' := false, loaded' := false, delivered' := false;
+
+property
+ :: (G F delivered);

@@ -1,0 +1,76 @@
+-- Gossip protocol with 7 servers
+
+  module server1 controls s1,g1
+   init
+   :: true ~> s1' := true,g1':=false;
+   update
+   :: s1 ~> s1' := false,g1':=true;
+   :: s1 ~> s1' := true,g1':=false;
+   :: (g2 or g3 or g4 or g5 or g6 or g7) and g1 ~> s1' := true,g1':=false;
+   goal
+  :: G F (g1);
+
+  module server2 controls s2,g2
+   init
+   :: true ~> s2' := true,g2':=false;
+   update
+   :: s2 ~> s2' := false,g2':=true;
+   :: s2 ~> s2' := true,g2':=false;
+   :: (g1 or g3 or g4 or g5 or g6 or g7) and g2 ~> s2' := true,g2':=false;
+   goal
+   :: G F (g2);
+
+  module server3 controls s3,g3
+   init
+   :: true ~> s3' := true,g3':=false;
+   update
+   :: s3 ~> s3' := false,g3':=true;
+   :: s3 ~> s3' := true,g3':=false;
+   :: (g1 or g2 or g4 or g5 or g6 or g7) and g3 ~> s3' := true,g3':=false;
+   goal
+   :: G F (g3);
+
+  module server4 controls s4,g4
+   init
+   :: true ~> s4' := true,g4':=false;
+   update
+   :: s4 ~> s4' := false,g4':=true;
+   :: s4 ~> s4' := true,g4':=false;
+   :: (g1 or g2 or g3 or g5 or g6 or g7) and g4 ~> s4' := true,g4':=false;
+   goal
+   :: G F (g4);
+
+  module server5 controls s5,g5
+   init
+   :: true ~> s5' := true,g5':=false;
+   update
+   :: s5 ~> s5' := false,g5':=true;
+   :: s5 ~> s5' := true,g5':=false;
+   :: (g1 or g2 or g3 or g4 or g6 or g7) and g5 ~> s5' := true,g5':=false;
+   goal
+   :: G F (g5);
+
+  module server6 controls s6,g6
+   init
+   :: true ~> s6' := true,g6':=false;
+   update
+   :: s6 ~> s6' := false,g6':=true;
+   :: s6 ~> s6' := true,g6':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g7) and g6 ~> s6' := true,g6':=false;
+   goal
+   :: G F (g6);
+
+  module server7 controls s7,g7
+   init
+   :: true ~> s7' := true,g7':=false;
+   update
+   :: s7 ~> s7' := false,g7':=true;
+   :: s7 ~> s7' := true,g7':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6) and g7 ~> s7' := true,g7':=false;
+   goal
+   :: G F (g7);
+
+   property
+   --:: G F ((s1 or s2 or s3 or s4 or s5 or s6 or s7));
+   :: G F (((g1 and g2) or (g1 and g3) or (g1 and g4) or (g1 and g5) or (g1 and g6) or (g1 and g7) or (g2 and g3) or (g2 and g4) or (g2 and g5) or (g2 and g6) or (g2 and g7) or (g3 and g4) or (g3 and g5) or (g3 and g6) or (g3 and g7) or (g4 and g5) or (g4 and g6) or (g4 and g7) or (g5 and g6) or (g5 and g7) or (g6 and g7)));
+   --:: G F ((g1 or g2 or g3 or g4 or g5 or g6 or g7));

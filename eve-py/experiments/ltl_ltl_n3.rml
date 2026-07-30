@@ -1,0 +1,45 @@
+-- Extreme test: LTL-LTL with 3 agents
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: G F (s1 and X idle);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: G F (s2 and X idle);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: G F (s3 and X idle);
+
+module environment controls idle, s1, s2, s3
+ init
+ :: true ~> idle' := true, s1' := false, s2' := false, s3' := false;
+ update
+   :: idle and a1 and !a2 and !a3 ~> idle' := false, s1' := true, s2' := false, s3' := false;
+   :: idle and a2 and !a1 and !a3 ~> idle' := false, s2' := true, s1' := false, s3' := false;
+   :: idle and a3 and !a1 and !a2 ~> idle' := false, s3' := true, s1' := false, s2' := false;
+   :: idle and !( (a1 and !a2 and !a3) or (a2 and !a1 and !a3) or (a3 and !a1 and !a2) ) ~> idle' := true, s1' := false, s2' := false, s3' := false;
+   :: s1 ~> idle' := true, s1' := false, s2' := false, s3' := false;
+   :: s2 ~> idle' := true, s1' := false, s2' := false, s3' := false;
+   :: s3 ~> idle' := true, s1' := false, s2' := false, s3' := false;
+
+property
+ :: G F ((s1 or s2 or s3) and X idle);

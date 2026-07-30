@@ -1,0 +1,51 @@
+-- Multi-drone patrol: GR(1) goals + GR(1) property
+
+module drone1 controls s1
+  init
+  :: true ~> s1' := true;
+  :: true ~> s1' := false;
+  update
+  :: true ~> s1' := true;
+  :: true ~> s1' := false;
+  goal
+  :: (G F s1) -> (G F patrol_ok);
+
+module drone2 controls s2
+  init
+  :: true ~> s2' := true;
+  :: true ~> s2' := false;
+  update
+  :: true ~> s2' := true;
+  :: true ~> s2' := false;
+  goal
+  :: (G F s2) -> (G F patrol_ok);
+
+module drone3 controls s3
+  init
+  :: true ~> s3' := true;
+  :: true ~> s3' := false;
+  update
+  :: true ~> s3' := true;
+  :: true ~> s3' := false;
+  goal
+  :: (G F s3) -> (G F patrol_ok);
+
+module drone4 controls s4
+  init
+  :: true ~> s4' := true;
+  :: true ~> s4' := false;
+  update
+  :: true ~> s4' := true;
+  :: true ~> s4' := false;
+  goal
+  :: (G F s4) -> (G F patrol_ok);
+
+module environment controls patrol_ok,patrol_bad,tick
+  init
+  :: true ~> patrol_ok' := false, patrol_bad' := true, tick' := true;
+  update
+  :: (s1 and s2 and s3 and s4) ~> patrol_ok' := true,  patrol_bad' := false, tick' := true;
+  :: !(s1 and s2 and s3 and s4) ~> patrol_ok' := false, patrol_bad' := true,  tick' := true;
+
+property
+  :: (G F tick) -> (G F patrol_ok);

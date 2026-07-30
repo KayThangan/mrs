@@ -1,0 +1,45 @@
+-- Real-world scenario: smart_grid
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F supply1);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F supply2);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F supply3);
+
+module environment controls idle, supply1, supply2, supply3
+ init
+ :: true ~> idle' := true, supply1' := false, supply2' := false, supply3' := false;
+ update
+   :: idle and a1 and !a2 and !a3 ~> idle' := false, supply1' := true, supply2' := false, supply3' := false;
+   :: idle and a2 and !a1 and !a3 ~> idle' := false, supply2' := true, supply1' := false, supply3' := false;
+   :: idle and a3 and !a1 and !a2 ~> idle' := false, supply3' := true, supply1' := false, supply2' := false;
+   :: idle and !( (a1 and !a2 and !a3) or (a2 and !a1 and !a3) or (a3 and !a1 and !a2) ) ~> idle' := true, supply1' := false, supply2' := false, supply3' := false;
+   :: supply1 ~> idle' := true, supply1' := false, supply2' := false, supply3' := false;
+   :: supply2 ~> idle' := true, supply1' := false, supply2' := false, supply3' := false;
+   :: supply3 ~> idle' := true, supply1' := false, supply2' := false, supply3' := false;
+
+property
+ :: (G F idle) -> (G F supply1 and G F supply2 and G F supply3);

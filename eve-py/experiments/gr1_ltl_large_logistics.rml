@@ -1,0 +1,70 @@
+-- Real-world large: five couriers serving five depots.
+-- GR(1) goals, LTL property.
+
+module courier1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F d1);
+
+module courier2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F d2);
+
+module courier3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F d3);
+
+module courier4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: (G F a4) -> (G F d4);
+
+module courier5 controls a5
+ init
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ update
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ goal
+ :: (G F a5) -> (G F d5);
+
+module environment controls idle,d1,d2,d3,d4,d5
+ init
+ :: true ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ update
+ :: idle and (a1 and !a2 and !a3 and !a4 and !a5) ~> idle' := false, d1' := true, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: idle and (!a1 and a2 and !a3 and !a4 and !a5) ~> idle' := false, d1' := false, d2' := true, d3' := false, d4' := false, d5' := false;
+ :: idle and (!a1 and !a2 and a3 and !a4 and !a5) ~> idle' := false, d1' := false, d2' := false, d3' := true, d4' := false, d5' := false;
+ :: idle and (!a1 and !a2 and !a3 and a4 and !a5) ~> idle' := false, d1' := false, d2' := false, d3' := false, d4' := true, d5' := false;
+ :: idle and (!a1 and !a2 and !a3 and !a4 and a5) ~> idle' := false, d1' := false, d2' := false, d3' := false, d4' := false, d5' := true;
+ :: d1 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d2 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d3 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d4 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d5 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+
+property
+ :: G F ((d1 or d2 or d3 or d4 or d5) and X idle);

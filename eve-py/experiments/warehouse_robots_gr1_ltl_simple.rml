@@ -1,0 +1,45 @@
+-- Real-world scenario: warehouse_robots
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F pick_a);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F pick_b);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F pick_c);
+
+module environment controls idle, pick_a, pick_b, pick_c
+ init
+ :: true ~> idle' := true, pick_a' := false, pick_b' := false, pick_c' := false;
+ update
+   :: idle and a1 and !a2 and !a3 ~> idle' := false, pick_a' := true, pick_b' := false, pick_c' := false;
+   :: idle and a2 and !a1 and !a3 ~> idle' := false, pick_b' := true, pick_a' := false, pick_c' := false;
+   :: idle and a3 and !a1 and !a2 ~> idle' := false, pick_c' := true, pick_a' := false, pick_b' := false;
+   :: idle and !( (a1 and !a2 and !a3) or (a2 and !a1 and !a3) or (a3 and !a1 and !a2) ) ~> idle' := true, pick_a' := false, pick_b' := false, pick_c' := false;
+   :: pick_a ~> idle' := true, pick_a' := false, pick_b' := false, pick_c' := false;
+   :: pick_b ~> idle' := true, pick_a' := false, pick_b' := false, pick_c' := false;
+   :: pick_c ~> idle' := true, pick_a' := false, pick_b' := false, pick_c' := false;
+
+property
+ :: G F ((pick_a or pick_b or pick_c) and X idle);

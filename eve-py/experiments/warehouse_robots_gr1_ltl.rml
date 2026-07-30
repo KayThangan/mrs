@@ -1,0 +1,45 @@
+-- Warehouse robots: GR(1) goals + LTL property
+-- Robots pick items (p1,p2,p3). Delivery completes when all pick together.
+
+module robot1 controls p1
+  init
+  :: true ~> p1' := true;
+  :: true ~> p1' := false;
+  update
+  :: true ~> p1' := true;
+  :: true ~> p1' := false;
+  goal
+  :: (G F p1) -> (G F delivered);
+
+module robot2 controls p2
+  init
+  :: true ~> p2' := true;
+  :: true ~> p2' := false;
+  update
+  :: true ~> p2' := true;
+  :: true ~> p2' := false;
+  goal
+  :: (G F p2) -> (G F delivered);
+
+module robot3 controls p3
+  init
+  :: true ~> p3' := true;
+  :: true ~> p3' := false;
+  update
+  :: true ~> p3' := true;
+  :: true ~> p3' := false;
+  goal
+  :: (G F p3) -> (G F delivered);
+
+module environment controls idle,loaded,delivered,tick
+  init
+  :: true ~> idle' := true, loaded' := false, delivered' := false, tick' := true;
+  update
+  :: idle and (p1 or p2 or p3) ~> idle' := false, loaded' := true,  delivered' := false, tick' := true;
+  :: idle and !(p1 or p2 or p3) ~> idle' := true,  loaded' := false, delivered' := false, tick' := true;
+  :: loaded and (p1 and p2 and p3) ~> idle' := false, loaded' := false, delivered' := true,  tick' := true;
+  :: loaded and !(p1 and p2 and p3) ~> idle' := false, loaded' := true,  delivered' := false, tick' := true;
+  :: delivered ~> idle' := false, loaded' := false, delivered' := true,  tick' := true;
+
+property
+  :: F delivered;

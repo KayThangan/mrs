@@ -1,0 +1,36 @@
+-- Traffic intersection: GR(1) goals + GR(1) property
+
+module ns_controller controls ns_go
+  init
+  :: true ~> ns_go' := true;
+  :: true ~> ns_go' := false;
+  update
+  :: true ~> ns_go' := true;
+  :: true ~> ns_go' := false;
+  goal
+  :: (G F ns_go) -> (G F ns_green);
+
+module ew_controller controls ew_go
+  init
+  :: true ~> ew_go' := true;
+  :: true ~> ew_go' := false;
+  update
+  :: true ~> ew_go' := true;
+  :: true ~> ew_go' := false;
+  goal
+  :: (G F ew_go) -> (G F ew_green);
+
+module environment controls all_red,ns_green,ew_green,tick
+  init
+  :: true ~> all_red' := true, ns_green' := false, ew_green' := false, tick' := true;
+  update
+  :: all_red and ns_go and !ew_go ~> all_red' := false, ns_green' := true,  ew_green' := false, tick' := true;
+  :: all_red and ew_go and !ns_go ~> all_red' := false, ns_green' := false, ew_green' := true,  tick' := true;
+  :: all_red and (ns_go <-> ew_go) ~> all_red' := true,  ns_green' := false, ew_green' := false, tick' := true;
+  :: ns_green and ew_go and !ns_go ~> all_red' := false, ns_green' := false, ew_green' := true,  tick' := true;
+  :: ns_green and !ew_go ~> all_red' := false, ns_green' := true,  ew_green' := false, tick' := true;
+  :: ew_green and ns_go and !ew_go ~> all_red' := false, ns_green' := true,  ew_green' := false, tick' := true;
+  :: ew_green and !ns_go ~> all_red' := false, ns_green' := false, ew_green' := true,  tick' := true;
+
+property
+  :: (G F tick) -> (G F (ns_green or ew_green));

@@ -1,0 +1,33 @@
+-- Real-world scenario: traffic_lights
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F green_ns);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F green_ew);
+
+module environment controls idle, green_ns, green_ew
+ init
+ :: true ~> idle' := true, green_ns' := false, green_ew' := false;
+ update
+   :: idle and a1 and !a2 ~> idle' := false, green_ns' := true, green_ew' := false;
+   :: idle and a2 and !a1 ~> idle' := false, green_ew' := true, green_ns' := false;
+   :: idle and !( (a1 and !a2) or (a2 and !a1) ) ~> idle' := true, green_ns' := false, green_ew' := false;
+   :: green_ns ~> idle' := true, green_ns' := false, green_ew' := false;
+   :: green_ew ~> idle' := true, green_ns' := false, green_ew' := false;
+
+property
+ :: G F ((green_ns or green_ew) and X idle);

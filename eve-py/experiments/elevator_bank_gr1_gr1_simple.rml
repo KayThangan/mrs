@@ -1,0 +1,45 @@
+-- Real-world scenario: elevator_bank
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F floor1);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F floor2);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F floor3);
+
+module environment controls idle, floor1, floor2, floor3
+ init
+ :: true ~> idle' := true, floor1' := false, floor2' := false, floor3' := false;
+ update
+   :: idle and a1 and !a2 and !a3 ~> idle' := false, floor1' := true, floor2' := false, floor3' := false;
+   :: idle and a2 and !a1 and !a3 ~> idle' := false, floor2' := true, floor1' := false, floor3' := false;
+   :: idle and a3 and !a1 and !a2 ~> idle' := false, floor3' := true, floor1' := false, floor2' := false;
+   :: idle and !( (a1 and !a2 and !a3) or (a2 and !a1 and !a3) or (a3 and !a1 and !a2) ) ~> idle' := true, floor1' := false, floor2' := false, floor3' := false;
+   :: floor1 ~> idle' := true, floor1' := false, floor2' := false, floor3' := false;
+   :: floor2 ~> idle' := true, floor1' := false, floor2' := false, floor3' := false;
+   :: floor3 ~> idle' := true, floor1' := false, floor2' := false, floor3' := false;
+
+property
+ :: (G F idle) -> (G F floor1 and G F floor2 and G F floor3);

@@ -1,0 +1,61 @@
+-- Real-world scenario: telecom_relay
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F link1);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F link2);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F link3);
+
+module p4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: (G F a4) -> (G F link4);
+
+module environment controls idle, prep_link1, prep_link2, prep_link3, prep_link4, link1, link2, link3, link4
+ init
+ :: true ~> idle' := true, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+ update
+   :: idle and a1 and !a2 and !a3 and !a4 ~> idle' := false, prep_link1' := true, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: idle and a2 and !a1 and !a3 and !a4 ~> idle' := false, prep_link1' := false, prep_link2' := true, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: idle and a3 and !a1 and !a2 and !a4 ~> idle' := false, prep_link1' := false, prep_link2' := false, prep_link3' := true, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: idle and a4 and !a1 and !a2 and !a3 ~> idle' := false, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := true, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: idle and !( (a1 and !a2 and !a3 and !a4) or (a2 and !a1 and !a3 and !a4) or (a3 and !a1 and !a2 and !a4) or (a4 and !a1 and !a2 and !a3) ) ~> idle' := true, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: prep_link1 ~> idle' := false, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := true, link2' := false, link3' := false, link4' := false;
+   :: prep_link2 ~> idle' := false, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := true, link3' := false, link4' := false;
+   :: prep_link3 ~> idle' := false, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := true, link4' := false;
+   :: prep_link4 ~> idle' := false, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := true;
+   :: link1 ~> idle' := true, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: link2 ~> idle' := true, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: link3 ~> idle' := true, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+   :: link4 ~> idle' := true, prep_link1' := false, prep_link2' := false, prep_link3' := false, prep_link4' := false, link1' := false, link2' := false, link3' := false, link4' := false;
+
+property
+ :: (G F idle) -> (G F link1 and G F link2 and G F link3 and G F link4);

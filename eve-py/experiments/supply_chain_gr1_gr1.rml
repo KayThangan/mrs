@@ -1,0 +1,46 @@
+-- Supply chain with supplier, factory, shipper: GR(1) goals + GR(1) property
+
+module supplier controls supply
+  init
+  :: true ~> supply' := true;
+  :: true ~> supply' := false;
+  update
+  :: true ~> supply' := true;
+  :: true ~> supply' := false;
+  goal
+  :: (G F supply) -> (G F stocked);
+
+module factory controls produce
+  init
+  :: true ~> produce' := true;
+  :: true ~> produce' := false;
+  update
+  :: true ~> produce' := true;
+  :: true ~> produce' := false;
+  goal
+  :: (G F produce) -> (G F produced);
+
+module shipper controls ship
+  init
+  :: true ~> ship' := true;
+  :: true ~> ship' := false;
+  update
+  :: true ~> ship' := true;
+  :: true ~> ship' := false;
+  goal
+  :: (G F ship) -> (G F delivered);
+
+module environment controls idle,stocked,produced,delivered,demand
+  init
+  :: true ~> idle' := true, stocked' := false, produced' := false, delivered' := false, demand' := true;
+  update
+  :: idle and supply ~> idle' := false, stocked' := true,  produced' := false, delivered' := false, demand' := true;
+  :: idle and !supply ~> idle' := true,  stocked' := false, produced' := false, delivered' := false, demand' := true;
+  :: stocked and produce ~> idle' := false, stocked' := false, produced' := true,  delivered' := false, demand' := true;
+  :: stocked and !produce ~> idle' := false, stocked' := true,  produced' := false, delivered' := false, demand' := true;
+  :: produced and ship ~> idle' := false, stocked' := false, produced' := false, delivered' := true,  demand' := true;
+  :: produced and !ship ~> idle' := false, stocked' := false, produced' := true,  delivered' := false, demand' := true;
+  :: delivered ~> idle' := false, stocked' := false, produced' := false, delivered' := true,  demand' := true;
+
+property
+  :: (G F demand) -> (G F delivered);

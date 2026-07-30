@@ -1,0 +1,37 @@
+-- Example derived from: Monte Carlo Tree Search and GR(1) Synthesis for Robot Tasks Planning in Automotive Production Lines
+-- Simplified two-robot spot-welding cell with interruptions represented as a distinct state.
+-- GR(1) goals and GR(1) property.
+
+module robot1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F weld1);
+
+module robot2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F weld2);
+
+module environment controls idle,weld1,weld2,interrupt
+ init
+ :: true ~> idle' := true, weld1' := false, weld2' := false, interrupt' := false;
+ update
+ :: idle and (a1 and !a2) ~> idle' := false, weld1' := true, weld2' := false, interrupt' := false;
+ :: idle and (!a1 and a2) ~> idle' := false, weld1' := false, weld2' := true, interrupt' := false;
+ :: idle and (a1 and a2) ~> idle' := false, weld1' := false, weld2' := false, interrupt' := true;
+ :: weld1 ~> idle' := true, weld1' := false, weld2' := false, interrupt' := false;
+ :: weld2 ~> idle' := true, weld1' := false, weld2' := false, interrupt' := false;
+ :: interrupt ~> idle' := true, weld1' := false, weld2' := false, interrupt' := false;
+
+property
+ :: (G F weld1) and (G F weld2);
