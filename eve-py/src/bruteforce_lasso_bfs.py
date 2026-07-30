@@ -1,4 +1,16 @@
 # -*- coding: utf-8 -*-
+r"""Brute-force minimal lasso -- the baseline referenced by `-b`.
+
+BFS for the prefix, then bounded cycle enumeration at increasing loop length,
+accepting the first cycle that satisfies the parity acceptance condition.
+Complete only for the acceptance shapes it checks explicitly, and
+exponential in the loop bound, so it exists to validate the exact backends on
+small instances rather than to be run at scale.
+
+The paper's "Baseline" column is a different object: the compact CRS
+exhaustive exact enumerator over the same restricted graph. This module is
+the cruder in-tree fallback used when the SAT backends are unavailable.
+"""
 
 from collections import deque
 import math

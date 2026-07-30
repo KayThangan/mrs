@@ -1,7 +1,14 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Fri Jul  7 14:42:43 2017
+r"""SRML arena -> Kripke structure, for Reactive Module Games.
 
+An RMG has no distinguished environment module: the arena is the product of
+the player modules themselves, so its states are the reachable joint
+valuations of all controlled variables and its transitions are the enabled
+joint updates. The gossip benchmarks in `eve-py/experiments/` are the RMG
+family of the paper's evaluation, and this is why their state count grows as
+2^n in the number of servers.
+
+(Original file header: created Fri Jul 7 14:42:43 2017.)
 """
 
 from parsrml import *
@@ -9,6 +16,14 @@ from srmlutil import *
 
 '''translate SRML arena to Kripke structure'''
 def Arena2Kripke(mdl):
+    r"""Build the arena of a Reactive Module Game as a Kripke structure.
+
+    States are the reachable joint valuations of all controlled variables and
+    transitions are the enabled joint updates. There is no environment
+    module, so the arena is the product of the players themselves -- which is
+    why RMG benchmarks such as the gossip family grow as 2^n in the number of
+    modules.
+    """
     KripkeStruct = Graph(directed=True)
     S0 = set() #set of init states
     S = set() #set of states
@@ -108,6 +123,7 @@ def Arena2Kripke(mdl):
     return KripkeStruct
     
 def print_K(KripkeStruct):
+    r"""Print the Kripke structure's states and transitions."""
     for v in KripkeStruct.vs:
         print(v)
     for e in KripkeStruct.es:

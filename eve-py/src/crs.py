@@ -1,4 +1,49 @@
 # -*- coding: utf-8 -*-
+r"""Cooperative Rational Synthesis (CRS) and the MRS main loop, automata route.
+
+`crs()` implements Algorithm 1 of the paper for the LTL--LTL and GR(1)--LTL
+settings, i.e. everywhere the queried specification needs an automaton:
+
+    line 1  construct the product graph H_W
+    line 2  compute punishing regions Pun_l for all l in N \ W
+    line 3  restrict H_W to the punishing-secure graph hat{H}_W
+    line 4  eta <- shortest accepting lasso of hat{H}_W
+    line 5  return eta
+
+The winner set W is fixed before minimisation (Definition 3): either taken
+from `--winner-set`, or enumerated largest-first so that a Pareto-optimal
+coalition is tried first. For each W the losers' punishing regions restrict
+the vertices and `utils.compute_secure_edge_set_for_loser` restricts the
+edges, which is the Sec_l condition of Definition 2. Only then is a lasso
+searched, so what is minimised is an equilibrium-supportable witness rather
+than a merely temporally accepting one -- the distinction Example 1 of the
+paper makes with the lasso (s0 s1)^w.
+
+Two acceptance encodings live here:
+
+  * The classical EVE route, which pairs a Streett product of the players'
+    DPWs with the determinised query automaton (`build_streett_prod`,
+    `Streett_emptyness`, `graph_product`) and then minimises over the
+    resulting witness graph.
+  * The direct theta_W route (`_build_ltl_ltl_theta_graph`), which conjoins
+    the query and the payoff vector into the single formula
+
+        theta_W = phi & AND_{i in W} gamma_i & AND_{l not in W} !gamma_l
+
+    (the "Complexity of LTL--LTL MRS" proof sketch, Theorem 2), compiles it
+    to one nondeterministic Buchi automaton and takes a synchronous product
+    with the restricted graph. Acceptance is then a single Buchi condition,
+    for which a shortest accepting lasso is computable in polynomial time
+    (Ehlers 2010) -- this is why punishment is compiled into the graph
+    restriction instead of into the acceptance condition.
+
+When `-mrs` is active the loop does not stop at the first witness: it keeps
+the shortest lasso found so far and passes `best_edges - 1` down as a length
+bound, so later candidates are only explored while they can still improve.
+Length is the edge count |u| + |v| of the product lasso, matching the
+"Length is the edge count" convention of the paper.
+"""
+
 from utils import *
 from gltl2gpar import drawGPar, sequencer_rmg_single, sequencer_cgs_single
 from generatepun import compute_pun, compute_pun_gr1
@@ -13,6 +58,12 @@ from direct_lasso import shortest_fair_lasso
 
 
 def log_mrs_graph_counts(graph, stage="restricted_acceptance"):
+    r"""Emit a machine-readable [MRS_GRAPH] marker for the evaluation logger.
+
+    `log_ynot_experiments.py` reads these to fill the hat{H}_W and Witness
+    Graph columns of the paper's tables. Gated on YNOT_LOG_MRS_GRAPH_COUNTS
+    so that normal runs stay silent.
+    """
     if os.environ.get("YNOT_LOG_MRS_GRAPH_COUNTS", "0") != "1":
         return
     try:
@@ -22,10 +73,22 @@ def log_mrs_graph_counts(graph, stage="restricted_acceptance"):
 
 
 def _graph_count_only_enabled():
+    r"""True when the run should report graph sizes and stop before searching.
+
+    Used to collect the Product Graph / hat{H}_W columns without paying for
+    the lasso search, including on rows where the search would time out.
+    """
     return os.environ.get("YNOT_GRAPH_COUNT_ONLY", "0") == "1"
 
 
 def print_crs_witness_context(w, modules, want_strategy=False):
+    r"""Print the winner set and the losers of a reported witness.
+
+    The losers are the players whose punishability the restriction enforced.
+    Without `-c` the printed lasso is only the on-path outcome; the off-lasso
+    punishment strategies that Theorem 1 uses to extend it to a full
+    finite-memory profile are emitted only in the strategy certificate.
+    """
     winners = num2name(w, modules)
     print('Winning Coalition', winners)
 
@@ -39,6 +102,7 @@ def print_crs_witness_context(w, modules, want_strategy=False):
 
 
 def _ltl_conjunction(parts):
+    r"""Conjoin non-empty formula strings in the ltl2ba syntax."""
     parts = [p for p in parts if p and str(p).strip()]
     if not parts:
         return "true"
@@ -46,6 +110,16 @@ def _ltl_conjunction(parts):
 
 
 def _theta_formula_for_winner_set(w, modules, pf):
+    r"""Build theta_W = phi & AND_{i in W} gamma_i & AND_{l not in W} !gamma_l.
+
+    This is the acceptance formula of the LTL--LTL construction in the proof
+    sketch of Theorem 2: it conjoins the queried specification with the exact
+    payoff vector, so that a run accepted by the corresponding automaton both
+    satisfies the query and realises exactly the winner set W. Punishment is
+    deliberately *not* encoded here -- it is compiled into the graph
+    restriction instead, which is what keeps acceptance a single Buchi
+    condition and the shortest-lasso search polynomial.
+    """
     winners = set(w)
     conjuncts = [pf or "true"]
     for idx, m in enumerate(modules):
@@ -58,6 +132,11 @@ def _theta_formula_for_winner_set(w, modules, pf):
 
 
 def _theta_alphabets(modules, alphabets):
+    r"""Alphabet of theta_W: the query's propositions plus every player's.
+
+    theta_W mentions all goals, so its automaton must be built over the union
+    of the goal alphabets, not just the query's.
+    """
     out = set(alphabets or [])
     for m in modules:
         try:
@@ -68,6 +147,13 @@ def _theta_alphabets(modules, alphabets):
 
 
 def _arena_valuation_for_product_vertex(v, M, cgsFlag):
+    r"""Recover the arena valuation labelling a product vertex.
+
+    CGS products carry the valuation directly in `val`; RMG products carry an
+    'M-<index>' token pointing back into the Kripke structure `M`, so the
+    valuation has to be looked up there. theta_W is evaluated over arena
+    valuations, so this is what the product synchronises on.
+    """
     if cgsFlag or M is None:
         try:
             return v["val"]
@@ -90,6 +176,11 @@ def _arena_valuation_for_product_vertex(v, M, cgsFlag):
 
 
 def _theta_eval_graph(G_candidate, M, cgsFlag):
+    r"""Shallow copy of the candidate graph with `val` set to arena valuations.
+
+    Keeps the original graph untouched while giving `_graph_product_nbw` a
+    uniform view of the labels regardless of CGS/RMG provenance.
+    """
     G_eval = copy.copy(G_candidate)
     vals = []
     for v in G_eval.vs:
@@ -99,12 +190,23 @@ def _theta_eval_graph(G_candidate, M, cgsFlag):
 
 
 def _nbw_has_word_transitions(NBW):
+    r"""True when the compiled NBW has at least one labelled transition.
+
+    theta_W is contradictory for some winner sets (a player cannot both win
+    and lose), and the translation then yields an automaton with no usable
+    transition. That candidate simply has no accepted witness.
+    """
     if NBW is None or NBW.vcount() == 0 or NBW.ecount() == 0:
         return False
     return "word" in NBW.es.attributes()
 
 
 def _normalise_valuation_word(vals, alphabets):
+    r"""Project a valuation onto an alphabet, mapping the empty set to {""}.
+
+    The explicit-word encoding used by `ltl2nbw` represents the empty letter
+    as the singleton {""}, so the projection has to agree with it.
+    """
     word = set(alphabets or []).intersection(set(vals or []))
     if not word:
         return set([""])
@@ -112,6 +214,11 @@ def _normalise_valuation_word(vals, alphabets):
 
 
 def _nbw_edge_matches(edge_word, valuation_word):
+    r"""True when an NBW edge label accepts a valuation letter.
+
+    The distinguished label {"True"} matches every letter; every other label
+    is an explicit word and must match exactly.
+    """
     word = set(edge_word or [])
     if word == set(["True"]):
         return True
@@ -128,6 +235,12 @@ def _nbw_init_index(NBW):
 
 
 def _matching_nbw_targets(NBW, source, valuation_word, cache):
+    r"""NBW successors of `source` under a valuation letter, memoised.
+
+    The product visits the same (state, letter) pair once per incoming edge,
+    and igraph's `es.select(_source=...)` scans all edges per call, so the
+    cache is what keeps the product construction linear in the product size.
+    """
     key = (source, frozenset(valuation_word))
     if key in cache:
         return cache[key]
@@ -144,6 +257,12 @@ def _matching_nbw_targets(NBW, source, valuation_word, cache):
 
 
 def _copy_colour_with_buchi(G_candidate, g_idx, accepting):
+    r"""Copy a product vertex's colour map and overwrite it with the Buchi bit.
+
+    In the theta_W construction the whole acceptance condition is the single
+    Buchi condition of the theta_W automaton, so the per-player parity
+    priorities inherited from H_W are replaced by 0 (accepting) or 1.
+    """
     try:
         colour = copy.copy(G_candidate.vs[g_idx]["colour"])
     except Exception:
@@ -174,6 +293,20 @@ def _add_nbw_product_vertex(product, seen, G_candidate, g_idx, q_idx, NBW):
 
 
 def _graph_product_nbw(G_candidate, NBW, alphabets, cgsFlag):
+    r"""Synchronous product of a candidate graph with the theta_W Buchi automaton.
+
+    Product states are (graph state, automaton state) pairs, reached by
+    matching each graph transition's *target* valuation against the automaton's
+    edge labels; a product state is accepting iff its automaton component is.
+
+    Built forward from the initial state so that only the reachable part is
+    materialised. For CGS inputs the initial arena valuation already labels
+    vertex 0, so the automaton takes one step before the product starts.
+
+    The result is the graph handed to `direct_lasso.shortest_fair_lasso` as
+    line 4 of Algorithm 1: one Buchi condition, shortest accepting lasso in
+    polynomial time (Ehlers 2010).
+    """
     product = Graph(directed=True)
     if G_candidate.vcount() == 0 or NBW.vcount() == 0:
         return product
@@ -255,6 +388,16 @@ def _build_ltl_ltl_theta_graph(
     M=None,
     theta_nbw_builder=None,
 ):
+    r"""Build the theta_W acceptance graph for one winner set.
+
+    Compiles theta_W, restricts the automaton's explicit alphabet to the
+    letters that occur in the candidate graph, and returns the product.
+    `G_candidate` is already the punishing-secure graph hat{H}_W when the
+    caller has applied the restriction, so accepted lassos of the result are
+    exactly the equilibrium-supportable witnesses realising W.
+
+    Returns None when theta_W is unsatisfiable for this winner set.
+    """
     if G_candidate.vcount() == 0:
         return None
     theta = _theta_formula_for_winner_set(w, modules, pf)
@@ -284,6 +427,14 @@ def _solve_ltl_ltl_theta_candidate(
     max_total_len=None,
     theta_nbw_builder=None,
 ):
+    r"""Build the theta_W graph and return a shortest accepting lasso of it.
+
+    Returns (acceptance graph, result dict) with the result tagged
+    DIRECT_BUCHI, or (graph, None) when the graph has no accepting lasso.
+    `max_total_len` carries the incumbent bound down from the winner-set loop
+    so that a candidate is abandoned as soon as it cannot beat the best
+    witness found so far.
+    """
     H_theta = _build_ltl_ltl_theta_graph(
         G_candidate,
         w,
@@ -306,16 +457,47 @@ def _solve_ltl_ltl_theta_candidate(
 
 def crs(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
         theta_nbw_builder=None, forced_winner_set=None):
+    r"""Cooperative Rational Synthesis, with MRS minimisation when `-mrs` is set.
+
+    Implements Algorithm 1 of the paper on the automata route. For each
+    candidate winner set W (fixed via `--winner-set`, else enumerated
+    largest-first):
+
+      1. For every loser l, sequentialise the product for l
+         (`sequencer_*_single`) and compute its punishing region Pun_l
+         (`compute_pun` for LTL goals, `compute_pun_gr1` for GR(1) goals) --
+         Algorithm 1 line 2.
+      2. Intersect the losers' regions to restrict the vertices, and -- in
+         MRS mode -- intersect their secure edge sets
+         (`compute_secure_edge_set_for_loser`) to restrict the transitions.
+         `build_GPar_L_from_intersections` builds hat{H}_W from both, which is
+         the punishing-secure product of Definition 2 and Algorithm 1 line 3.
+      3. Search hat{H}_W for a shortest accepted lasso: either the theta_W
+         Buchi route (`_solve_ltl_ltl_theta_candidate`) or the classical
+         Streett-product route followed by `compute_min_lasso` -- Algorithm 1
+         line 4.
+
+    In MRS mode the loop does not return the first witness it finds. It keeps
+    the shortest lasso seen so far and passes `best_edges - 1` down as a
+    bound, so remaining candidates are explored only while they can still
+    improve; the reported witness is the minimum over the winner sets
+    considered (Definition 3). Length is the edge count |u| + |v|.
+
+    Without `-mrs` the behaviour is EVE's original one: report the first
+    winner set that admits an equilibrium outcome satisfying the query, with
+    an optionally minimised lasso if `-p`/`-o`/`-b` is given.
+
+    Returns (PGSolver time in ms, max TTPG vertices, max TTPG edges).
+    """
     TTPG_vmax = 0  # count the max number of vertices in TTPG/GPar sequentialisation
     TTPG_emax = 0  # count the max number of edges in TTPG/GPar sequentialisation
     TTPG = Graph(directed=True)  # init GPar sequentialisation
     perfPGSolver = 0.0
 
-    '''
-    generate W (winning coalitions)
-    reverse the list to generate from big to small
-    hence always gets pareto optimal if NE exists
-    '''
+    # Candidate winner sets. MRS takes W as input (Definition 3), so
+    # --winner-set yields a single candidate; otherwise the lattice is
+    # enumerated from big to small, which reaches a Pareto-optimal coalition
+    # first if any equilibrium exists.
     W, fixed_winner_set = fixed_or_enumerated_winner_sets(
         modules, descending=True, forced=forced_winner_set
     )
@@ -719,6 +901,12 @@ def crs(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
 
                     break
         else:
+            # ---- Algorithm 1, line 2: punishing regions Pun_l for every loser.
+            # Each loser gets its own sequentialised unilateral-deviation game
+            # (coalition moves first, deviator replies); Pun_l is the set of
+            # product states from which N \ {l} can force every continuation to
+            # violate gamma_l (Definition 2). Regions are cached in PUN across
+            # winner sets, since they depend only on the player.
             l = get_l(list(w), modules)
             allowed_states = set([v.index for v in GPar.vs])
             allowed_secure_edges = None
@@ -750,8 +938,11 @@ def crs(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
                         if TTPG_emax < TTPG[pl_name].ecount():
                             TTPG_emax = TTPG[pl_name].ecount()
 
-                '''compute pl_name pun region'''
-                # print(pl_name,PUN)
+                # Fragment split for punishment: an LTL goal makes the deviation
+                # game a parity game solved by PGSolver, whereas a GR(1) goal is
+                # kept as a recurrence implication and solved through the native
+                # Streett/Rabin machinery in polynomial time. Punishment is always
+                # computed against the loser's *own* objective gamma_l.
                 if pl_name not in PUN:
                     if check_verbose_flag():
                         print("\n Computing punishing region for <" + pl_name + ">")
@@ -768,6 +959,12 @@ def crs(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
                         else:
                             PUN = compute_pun(pl_name, PUN, TTPG)
                     # print(f"PUN[{pl_name}]", PUN[pl_name])
+                # Sec_l (Definition 2): an edge survives only if, with the
+                # coalition's part of its joint action held fixed, *every* reply
+                # available to l lands back inside Pun_l. This is the condition
+                # that distinguishes MRS from plain temporal acceptance -- without
+                # it a lasso may follow the equilibrium up to some position and
+                # then deviate profitably (Example 1, the removed edge s1 -> s0).
                 if mrs_full and pl_name not in SECURE:
                     try:
                         SECURE[pl_name] = compute_secure_edge_set_for_loser(
@@ -775,17 +972,23 @@ def crs(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
                         )
                     except Exception:
                         SECURE[pl_name] = set()
-                #                print 'pl_name',pl_name
                 allowed_states = allowed_states.intersection(set(PUN.get(pl_name, [])))
                 if mrs_full:
                     se = set(SECURE.get(pl_name, set()))
                     allowed_secure_edges = se if allowed_secure_edges is None else (allowed_secure_edges & se)
 
-            '''init state s0 not included in allowed_states'''
+            # ---- Algorithm 1, line 3: restrict to the punishing-secure graph.
+            # If the initial product state q^0_W is not itself punishing-secure
+            # then L(hat{H}_W) = {} and this winner set admits no witness at all.
             if 0 in allowed_states:
                 if mrs_full:
+                    # hat{H}_W: vertices in every loser's Pun_l, edges in every
+                    # loser's Sec_l.
                     GPar_L[frozenset(l)] = build_GPar_L_from_intersections(GPar, allowed_states, allowed_secure_edges)
                 else:
+                    # Pre-MRS behaviour: restrict vertices only, which is enough
+                    # to decide existence but does not make every accepted lasso
+                    # equilibrium-valid.
                     GPar_L[frozenset(l)] = build_GPar_L(GPar, w, l, allowed_states)
             else:
                 GPar_L[frozenset(l)] = Graph(directed=True)
@@ -817,6 +1020,11 @@ def crs(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
                 break
 
             if GPar_L[frozenset(l)].vcount() != 0:
+                # ---- Algorithm 1, line 4: shortest accepting lasso of hat{H}_W.
+                # theta_W route: one Buchi condition, so the shortest accepting
+                # lasso is polynomial-time computable (Ehlers 2010). The bound
+                # best_edges - 1 makes this candidate worth exploring only while
+                # it can still beat the incumbent witness.
                 if direct_ltl_ltl:
                     max_total_len = None if best_edges is None else max(1, best_edges - 1)
                     E_sigma, res = _solve_ltl_ltl_theta_candidate(
@@ -841,13 +1049,14 @@ def crs(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
                             best_DPW_product = E_sigma
                     continue
 
-                '''build the product of streett automata'''
+                # Classical EVE route. The payoff vector is checked first as a
+                # Streett condition over the restricted graph, and only then is
+                # the queried specification added as a further acceptance
+                # dimension via the determinised query automaton.
                 s_Alpha = build_streett_prod(GPar_L[frozenset(l)], w, modules)
 
-                '''check street automaton emptiness'''
                 L, L_sigma = Streett_emptyness(GPar_L[frozenset(l)], s_Alpha, modules)
 
-                '''if not empty'''
                 if L.vcount() != 0:
                     DPW_product = graph_product(L_sigma, DPW_prop, alphabets, cgsFlag)
 

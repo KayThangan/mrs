@@ -1,4 +1,20 @@
 # -*- coding: utf-8 -*-
+r"""Tight and reduced Buchi constructions for the `-t` / `-m` flags.
+
+`-m` ("small") asks Spot (Duret-Lutz et al. 2016) for a reduced Buchi
+automaton: smaller and correct, but not guaranteed tight. `-t` runs the
+Tightener of Jankola & Strejcek (2024), vendored under
+`eve-py/tightener_artifact/`, which produces a *tight* Buchi automaton --
+one whose accepting runs preserve the shortest-lasso structure of the
+language. Either falls back to `ltl2nbw` plus `tighten_nbw` if Spot or the
+Tightener is unavailable.
+
+Tightness is what makes automaton reduction safe for MRS: a smaller
+automaton that is not tight could induce a different product-lasso space and
+hence a different optimum, which is exactly the dependence recorded in
+Remark 1 of the paper. These flags change construction only; the reported
+optimum stays relative to whichever product they produce.
+"""
 
 import os
 import sys
@@ -8,6 +24,13 @@ from utils import check_verbose_flag, alpha2wordset
 
 
 def ltl2nbw_tight(ltl_fml, alphabets, use_small=False, words=None):
+    r"""Build a tight or reduced Buchi automaton for an LTL formula.
+
+    `use_small=True` asks Spot for a reduced automaton (`-m`); otherwise the
+    Tightener of Jankola & Strejcek (2024) is used (`-t`). Falls back to
+    `ltl2nbw` plus `tighten_nbw` when Spot or the Tightener is unavailable, so
+    the pipeline still runs without those dependencies.
+    """
     tight = _ltl2nbw_tightener(ltl_fml, alphabets, use_small=use_small, words=words)
     if tight is not None:
         return tight
@@ -22,6 +45,11 @@ def ltl2nbw_tight(ltl_fml, alphabets, use_small=False, words=None):
 
 
 def tighten_nbw(nbw):
+    r"""In-tree tightening: trim, then merge simulation-equivalent states.
+
+    A cheaper substitute for the external Tightener; used only on the
+    fallback path.
+    """
     trimmed = _trim_unreachable(nbw)
     trimmed = _trim_nonaccepting(trimmed)
     merged = _merge_simulation_equiv(trimmed)
@@ -32,6 +60,7 @@ def tighten_nbw(nbw):
 
 
 def _trim_unreachable(nbw):
+    r"""Delete states unreachable from the initial state."""
     if nbw.vcount() == 0:
         return nbw
     init = _init_index(nbw)
@@ -45,6 +74,7 @@ def _trim_unreachable(nbw):
 
 
 def _trim_nonaccepting(nbw):
+    r"""Delete states from which no accepting cycle is reachable."""
     if nbw.vcount() == 0:
         return nbw
     init = _init_index(nbw)
@@ -79,6 +109,7 @@ def _trim_nonaccepting(nbw):
 
 
 def _strong_components(nbw):
+    r"""Strongly connected components of the automaton."""
     try:
         return nbw.components(mode="STRONG")
     except AttributeError:
@@ -86,6 +117,7 @@ def _strong_components(nbw):
 
 
 def _is_accepting_scc(nbw, comp):
+    r"""True when a component contains an accepting state and a cycle."""
     has_accepting = any(nbw.vs[v]["accepting"] for v in comp)
     if not has_accepting:
         return False
@@ -96,6 +128,7 @@ def _is_accepting_scc(nbw, comp):
 
 
 def _merge_simulation_equiv(nbw):
+    r"""Merge states that simulate each other in both directions."""
     n = nbw.vcount()
     if n <= 1:
         return nbw
@@ -187,6 +220,7 @@ def _merge_simulation_equiv(nbw):
 
 
 def _build_post(nbw):
+    r"""Successor map keyed by (state, letter)."""
     post = [dict() for _ in range(nbw.vcount())]
     for e in nbw.es:
         word = frozenset(e["word"])
@@ -196,6 +230,7 @@ def _build_post(nbw):
 
 
 def _init_index(nbw):
+    r"""Index of the state labelled 'init'."""
     try:
         return nbw.vs.find(label="init").index
     except (KeyError, ValueError):
@@ -203,6 +238,16 @@ def _init_index(nbw):
 
 
 def _ltl2nbw_tightener(ltl_fml, alphabets, use_small=False, words=None):
+    r"""Run the vendored Tightener to obtain a tight Buchi automaton.
+
+    Translates with Spot, tightens with `Tighten_TBA`, converts back, and
+    re-encodes edge labels as explicit words. Returns None -- so the caller
+    falls back -- if Spot, buddy or the Tightener artefact is missing.
+
+    Tightness matters for MRS because a non-tight reduction could induce a
+    different product-lasso space and therefore a different optimum
+    (Remark 1).
+    """
     try:
         import spot
         import buddy
@@ -261,6 +306,7 @@ def _ltl2nbw_tightener(ltl_fml, alphabets, use_small=False, words=None):
 
 
 def _spot_to_igraph_nbw(aut, alphabets, init_states, buddy, words=None):
+    r"""Convert a Spot automaton into the igraph/explicit-word form used here."""
     wordset = alpha2wordset(alphabets) if words is None else set(words)
 
     # Register APs to get consistent BDD variables.
@@ -362,6 +408,7 @@ def _spot_to_igraph_nbw(aut, alphabets, init_states, buddy, words=None):
 
 
 def _merge_initial_states_spot(aut, init_states):
+    r"""Merge multiple initial states into the single one this pipeline expects."""
     if not init_states or len(init_states) <= 1:
         return aut
 

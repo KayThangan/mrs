@@ -1,3 +1,13 @@
+r"""SRML semantics: guarded-command evaluation and joint-action enumeration.
+
+Turns the parsed guarded commands into the transition relation of the arena:
+which commands are enabled at a valuation, what each one assigns, and which
+joint actions are available at a state. The caches here (`_GUARD_EVAL_CACHE`,
+`_ENV_TRANSITION_CACHE`, ...) exist because the same guard is re-evaluated
+across every state of an arena that is exponential in the number of players,
+which is the growth axis of the paper's agent-scaling suites.
+"""
+
 from itertools import product
 import ast
 from igraph import *
@@ -10,6 +20,7 @@ _LITERAL_ITEMS_CACHE = {}
 
 
 def _update_items(update_blob):
+    r"""Parse and cache one guarded command's assignment list."""
     cached = _UPDATE_ITEMS_CACHE.get(update_blob)
     if cached is not None:
         return cached
@@ -19,20 +30,24 @@ def _update_items(update_blob):
 
 
 def _module_cache_key(m):
+    r"""Hashable cache key for a single module."""
     return (tuple(m[2]), tuple(m[4]))
 
 
 def _mdl_cache_key(mdl):
+    r"""Hashable cache key for a list of modules."""
     return tuple(_module_cache_key(m) for m in mdl)
 
 
 def _valuation_key(s):
+    r"""Hashable cache key for a valuation."""
     if s is None:
         return frozenset()
     return frozenset(s)
 
 
 def _literal_items(atom):
+    r"""Parse and cache a literal assignment blob."""
     if isinstance(atom, dict):
         return list(atom.items())
 
@@ -46,6 +61,7 @@ def _literal_items(atom):
 
 '''returns set of init states'''
 def productInit(mdl):
+    r"""Enumerate the arena's initial states as the product of the modules' `init` blocks."""
     initSet=[]
     for m in mdl:
         for n in m[3]:
@@ -61,10 +77,12 @@ def productInit(mdl):
                      
 '''returns cartesian product/joint actions'''
 def jointEnabled(action):
+    r"""Cartesian product of the modules' enabled commands: the joint actions."""
     return product(*action)
 
 '''returns list of variables that are true'''
 def getValuation(s):
+    r"""Turn an assignment set into the set of propositions true at that state."""
     invert_dict={}
     for var in s:
         for k, v in _literal_items(var):
@@ -75,6 +93,12 @@ def getValuation(s):
     
 '''returns guard evaluation wrt current state'''
 def guardEval(s,mdl):
+    r"""Commands enabled at a valuation, per module.
+
+    Cached, because the same guard is re-evaluated at every state of an arena
+    that is exponential in the number of players -- the growth axis of the
+    agent-scaling suites.
+    """
     cache_key = (_mdl_cache_key(mdl), _valuation_key(s))
     cached = _GUARD_EVAL_CACHE.get(cache_key)
     if cached is not None:
@@ -101,6 +125,7 @@ def guardEval(s,mdl):
     return enabled
 
 def envTransition(s,env):
+    r"""Enabled commands of the `environment` module at a valuation (CGS inputs)."""
     cache_key = (_module_cache_key(env), _valuation_key(s))
     cached = _ENV_TRANSITION_CACHE.get(cache_key)
     if cached is not None:
@@ -127,6 +152,7 @@ def envTransition(s,env):
             
 '''implements gskip'''
 def gSkip(s,m):
+    r"""Skip command: keep a module's controlled variables unchanged."""
     assignSkip={}
     for var in m[2]:
         '''if var is true in s'''        
@@ -139,10 +165,12 @@ def gSkip(s,m):
        
 '''return dictionary contents without keys'''
 def without_keys(d, keys):
+    r"""Dictionary minus a set of keys."""
     return {k: v for k, v in d.items() if (k != keys)}
     
 '''evaluate propositional formula (in: guard)'''
 def parse_rpn(s,xprs):
+    r"""Evaluate an RPN guard expression under a valuation."""
     stack = []
 #    print s,xprs
     for l in xprs:
@@ -185,6 +213,7 @@ def merge_two_dicts(x, y):
     return z
     
 def drawM(M, cgsFlag):
+    r"""Draw the arena."""
     layout = M.layout("kk")
 
     if cgsFlag:
@@ -195,4 +224,5 @@ def drawM(M, cgsFlag):
     # out.save('coba.png')
 
 def updateLabM(M):
+    r"""Relabel arena states as ('M-<index>', valuation) for use in product labels."""
     M.vs['label']=[('M-'+str(v.index),list(v['label'])) for v in M.vs]

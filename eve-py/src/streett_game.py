@@ -1,4 +1,19 @@
 # -*- coding: utf-8 -*-
+r"""Streett(1) and Rabin(1) two-player game solving.
+
+`streett1_winning` and `rabin1_winning` compute winning regions for a single
+Streett/Rabin pair by nested attractor computation, over adjacency and
+predecessor lists cached on the graph. `owners_from_itd` recovers which
+vertices belong to which player from the sequentialisation's `itd`
+(intermediate) marking: base vertices are coalition-owned and intermediate
+vertices are deviator-owned.
+
+This is the polynomial-time core behind GR(1) punishment. The paper computes
+Pun_l for GR(1) goals "through Streett(1) punishment games via the standard
+Rabin duality for winning regions (Piterman & Pnueli 2006)"; the coalition
+wins the Streett(1) game exactly where the deviator cannot force its own
+recurrence goal, which is the complement used to define Pun_l.
+"""
 
 from collections import deque
 
@@ -40,6 +55,12 @@ def _adj_pred_lists(G):
 
 
 def owners_from_itd(G):
+    r"""Vertex ownership from the sequentialisation's `itd` marking.
+
+    Base vertices belong to the coalition (player 0) and intermediate
+    vertices to the deviator (player 1), which is exactly the turn order the
+    unilateral-deviation game needs.
+    """
     owners = []
     for v in G.vs:
         owners.append(1 if v["itd"] else 0)
@@ -47,11 +68,19 @@ def owners_from_itd(G):
 
 
 def _successors(G, v):
+    r"""Distinct successors of a vertex, from the cached adjacency."""
     out, _preds = _adj_pred_lists(G)
     return out[v]
 
 
 def attractor(G, target, owners, player, allowed=None):
+    r"""Attractor of a target set for one player.
+
+    The standard fixpoint: add a vertex when its owner can move into the set,
+    or when every move of the opponent already leads into it. This is the
+    primitive that `streett1_winning` and `rabin1_winning` iterate, and it is
+    what makes GR(1) punishment polynomial.
+    """
     out, preds = _adj_pred_lists(G)
     if allowed is None:
         allowed = set(range(G.vcount()))

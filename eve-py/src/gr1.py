@@ -1,4 +1,25 @@
 # -*- coding: utf-8 -*-
+r"""Syntactic recognition and parsing of the GR(1) fragment.
+
+`is_gr1` decides whether a formula is in the recurrence fragment the paper
+uses,
+
+    AND_a G F alpha_a  ->  AND_g G F beta_g
+
+with each alpha_a and beta_g propositional. This single predicate is what
+places a run in the LTL--LTL, GR(1)--LTL or GR(1)--GR(1) case: `main` calls
+it once on every player goal and once on the queried specification, and the
+resulting pair is the "Case" column of the evaluation tables. Note that the
+classification follows formula *shape*, so a query written as a bare
+conjunction `(G F p) and (G F q)` is not a GR(1) implication and is handled
+as an LTL query.
+
+`parse_gr1` splits a recognised formula into its assumption and guarantee
+lists for the monitor and game constructions; `strengthen_gr1` rewrites a
+GR(1) implication into the equivalent formula used when the goal has to go
+through the LTL automata route after all, so that both routes accept the
+same language.
+"""
 
 import re
 
@@ -7,6 +28,7 @@ BOOL_OPS = {"!", "&&", "||", "->", "<->"}
 
 
 def tokenize_formula(formula):
+    r"""Tokenise an LTL formula string (operators, parentheses, identifiers)."""
     tokens = []
     i = 0
     while i < len(formula):
@@ -52,6 +74,7 @@ def tokenize_formula(formula):
 
 
 def normalize_tokens(tokens):
+    r"""Normalise operator spellings ([]/G, <>/F, and/&&, ...) to one form."""
     out = []
     for t in tokens:
         tl = t.lower()
@@ -71,6 +94,7 @@ def normalize_tokens(tokens):
 
 
 def strip_outer_parens(tokens):
+    r"""Remove redundant outermost parentheses from a token list."""
     while tokens and tokens[0] == "(" and tokens[-1] == ")":
         depth = 0
         ok = True
@@ -90,6 +114,7 @@ def strip_outer_parens(tokens):
 
 
 def split_top_level(tokens, sep):
+    r"""Split a token list on a separator at parenthesis depth zero."""
     parts = []
     depth = 0
     start = 0
@@ -106,6 +131,7 @@ def split_top_level(tokens, sep):
 
 
 def infix_to_rpn(tokens):
+    r"""Shunting-yard conversion of a propositional token list to RPN."""
     prec = {"!": 4, "&&": 3, "||": 2, "->": 1, "<->": 0}
     assoc = {"!": "right", "&&": "left", "||": "left", "->": "right", "<->": "right"}
     out = []
@@ -136,6 +162,7 @@ def infix_to_rpn(tokens):
 
 
 def eval_rpn(rpn, valuation):
+    r"""Evaluate an RPN propositional formula under a valuation."""
     stack = []
     for t in rpn:
         if t == "true":
@@ -167,6 +194,11 @@ def eval_rpn(rpn, valuation):
 
 
 def parse_gf_term(tokens):
+    r"""Parse a single `G F <propositional>` conjunct.
+
+    Rejects anything with a nested temporal operator: GR(1) requires the body
+    of each GF to be a boolean combination of atomic propositions.
+    """
     tokens = strip_outer_parens(tokens)
     if len(tokens) >= 2 and tokens[0] in ("[]", "G") and tokens[1] in ("<>", "F"):
         body = strip_outer_parens(tokens[2:])
@@ -181,6 +213,7 @@ def parse_gf_term(tokens):
 
 
 def parse_gf_conjunction(tokens):
+    r"""Parse a conjunction of `G F` terms into a list of RPN bodies."""
     tokens = strip_outer_parens(tokens)
     if not tokens or tokens == ["true"]:
         return []
@@ -189,6 +222,13 @@ def parse_gf_conjunction(tokens):
 
 
 def parse_gr1(formula):
+    r"""Parse a GR(1) formula into (assumptions, guarantees).
+
+    Accepts AND_a G F alpha_a -> AND_g G F beta_g, the recurrence fragment
+    the paper uses, and raises when the formula is not of that shape. An
+    implication-free conjunction of GF terms is read as a vacuous-antecedent
+    instance.
+    """
     tokens = normalize_tokens(tokenize_formula(formula))
     tokens = strip_outer_parens(tokens)
     parts = split_top_level(tokens, "->")
@@ -203,6 +243,13 @@ def parse_gr1(formula):
 
 
 def update_index(idx, formulas, valuation):
+    r"""Advance a monitor index over a list of recurrence conjuncts.
+
+    The monitor cycles through the conjuncts, moving on whenever the current
+    one is satisfied; visiting index 0 infinitely often therefore witnesses
+    that every conjunct recurs. This is the whole state of a GR(1) monitor,
+    which is why it is polynomial where an LTL automaton would not be.
+    """
     if not formulas:
         return 0
     if idx == 0:
@@ -213,6 +260,15 @@ def update_index(idx, formulas, valuation):
 
 
 def is_gr1(formula):
+    r"""True when the formula is in the GR(1) recurrence fragment.
+
+    Called once per player goal and once on the queried specification; the
+    resulting pair is the fragment case (LTL--LTL, GR(1)--LTL, GR(1)--GR(1))
+    that selects the construction, the punishment machinery and the exact
+    lasso procedure. Classification is by formula shape, so a query written
+    as `(G F p) and (G F q)` is not a GR(1) implication and is treated as an
+    LTL query.
+    """
     try:
         parse_gr1(formula)
         return True
@@ -221,10 +277,12 @@ def is_gr1(formula):
 
 
 def _is_identifier(tok):
+    r"""True when a token is an atomic proposition name."""
     return re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", tok) is not None
 
 
 def rpn_to_infix(rpn):
+    r"""Render an RPN formula back into infix syntax (for output and re-parsing)."""
     stack = []
     for t in rpn:
         if t in ("true", "false") or _is_identifier(t):

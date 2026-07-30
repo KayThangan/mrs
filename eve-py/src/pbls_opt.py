@@ -1,3 +1,27 @@
+r"""OPT-MaxSAT lasso search -- the exact procedure for the GR(1)--GR(1) setting.
+
+Selected with `-o`, and the MRS default whenever both the player goals and
+the queried specification are GR(1). Unlike the other two settings, this one
+is hard for a reason that has nothing to do with LTL determinisation: the
+native graph is polynomial, but the loop has to cover several recurrence
+obligations at once, and Theorem 4 shows that minimising it is NP-complete
+(MRS-D), FP^NP[log]-complete for the value problem.
+
+The encoding is handed to RC2 (Ignatiev, Morgado & Marques-Silva 2018) as a
+weighted MaxSAT instance optimising the lexicographic objective
+
+    min (total_len, loop_len, prefix_len)
+
+so that equal-length solutions are ordered first by loop length and then by
+prefix length, giving a deterministic choice among optima. SCC pruning
+restricts the encoding to components that can actually host an accepting
+loop, and UNSAT cores are cached across bounds.
+
+This backend is why the paper reports GR(1)--GR(1) rows as the ones where
+MRS can be slower than plain extraction even when the returned witness is
+much shorter: the optimisation problem itself is the harder object.
+"""
+
 # Incremental Optimize/MaxSAT lasso search with SCC pruning and UNSAT-core caching.
 # Finds an exact shortest accepting lasso with lexicographic objective:
 #   min(total_len, loop_len, prefix_len)
@@ -21,11 +45,13 @@ except Exception:
 
 
 def _reachable_set(G: Graph, init=0):
+    r"""Vertices reachable from the initial state, with their distances."""
     dist = _bfs_from_init_dists(G, init=init)
     return {v for v in range(G.vcount()) if not math.isinf(dist[v])}, dist
 
 
 def _is_nontrivial_scc(G: Graph, comp):
+    r"""True when a component can host a non-empty loop."""
     if len(comp) > 1:
         return True
     v = comp[0]

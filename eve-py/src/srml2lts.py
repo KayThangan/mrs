@@ -1,7 +1,13 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Sun Jul 16 17:12:52 2017
+r"""SRML arena -> labelled transition system, for Concurrent Game Structures.
 
+A CGS input has an explicit `environment` module holding the state variables;
+the players' modules contribute actions, and the environment's guarded
+commands give the deterministic transition function delta(s, a-vector). The
+client-server (Dispatch Centre) benchmarks are the CGS family of the paper's
+evaluation.
+
+(Original file header: created Sun Jul 16 17:12:52 2017.)
 """
 
 from parsrml import *
@@ -9,6 +15,16 @@ from srmlutil import *
 
 '''translate SRML arena to LTS for Concurrent Games'''
 def Arena2LTS(mdl):
+    r"""Build the arena of a Concurrent Game Structure as a labelled transition
+    system.
+
+    The `environment` module holds the state variables and its guarded
+    commands give the transition function delta(s, a-vector); the players'
+    modules contribute the actions labelling each edge. Because delta is
+    deterministic in the joint action, each edge of the downstream product
+    projects onto exactly one arena transition, which is what makes the
+    projection of a product lasso preserve its edge count.
+    """
     M = Graph(directed=True)
     Q0 = set()
     Q = set()

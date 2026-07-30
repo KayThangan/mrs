@@ -1,4 +1,12 @@
 # -*- coding: utf-8 -*-
+r"""LTL -> nondeterministic Buchi automaton via the external `ltl2ba` tool.
+
+The baseline translation (Gastin & Oddoux 2001). Edge labels are expanded
+into explicit valuation words over the formula's alphabet; passing `words`
+restricts that expansion to the letters that can actually occur in the arena
+instead of enumerating all 2^|AP| of them, which matters because the theta_W
+product is only ever synchronised against arena valuations.
+"""
 
 import subprocess as sp
 from igraph import *

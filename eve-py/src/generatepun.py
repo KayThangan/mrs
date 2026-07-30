@@ -1,4 +1,32 @@
 # -*- coding: utf-8 -*-
+r"""Punishing regions Pun_l -- line 2 of Algorithm 1.
+
+For a loser l, Pun_l is the set of product states from which the coalition
+N \ {l} has a strategy ensuring that every consistent continuation violates
+gamma_l (Definition 2). Computing it means solving, for that single player,
+the sequentialised unilateral-deviation game built by
+`gltl2gpar.sequencer_*_single`, in which the coalition moves first and the
+deviator replies.
+
+Two solvers, matching the fragment split of the paper:
+
+  * `compute_pun` -- LTL goals. The deviation game is a parity game and is
+    handed to PGSolver (Friedmann & Lange 2009) via the `.gm` format; the
+    winning region of the coalition is Pun_l. This is the machinery whose
+    cost gives the LTL--LTL lower bound of Theorem 2.
+
+  * `compute_pun_gr1` -- GR(1) goals. No LTL determinisation: the goal is
+    kept as a recurrence implication, a GR(1) product game is built
+    (`gr1_game`) and solved through the standard Rabin/Streett duality for
+    winning regions (Piterman & Pnueli 2006), so Pun_l is computable in
+    polynomial time in the arena and monitor sizes (Gutierrez et al. 2023).
+    `_reduce_gr1_punishment_product` optionally quotients the product first.
+
+When a strategy certificate is requested, both solvers also record the
+coalition's punishment strategy, which is what Theorem 1 replays off-lasso
+to extend the returned outcome to a finite-memory Nash-equilibrium profile.
+"""
+
 from gltl2gpar import get_max_prior, sequencer_cgs_single, sequencer_rmg_single
 from streett_game import owners_from_itd, rabin1_winning
 from gr1_game import build_gr1_product_game
@@ -10,6 +38,12 @@ import tempfile
 
 '''this generates input file for PGSolver from TTPG igraph structure'''
 def ttpg2gm(TTPG,pl):
+    r"""Serialise a sequentialised deviation game into PGSolver's `.gm` format.
+
+    Vertices carry their parity priority and their owner (coalition vs the
+    deviating player, recovered from the `itd` marking). Solving this parity
+    game is how Pun_l is obtained for LTL goals.
+    """
     max_idt=TTPG[pl].vcount() - 1 #highest occuring identifier
     max_prior = get_max_prior(TTPG[pl])
 #    print 'parity '+str(max_idt)+';'
@@ -145,6 +179,7 @@ def compute_pun(pl_name, PUN, TTPG, PUN_STRAT=None):
 
 
 def _freeze_gr1_state_key(x):
+    r"""Hashable key for a GR(1) product state."""
     if isinstance(x, dict):
         return ("dict", tuple(sorted((str(k), _freeze_gr1_state_key(v)) for k, v in x.items())))
     if isinstance(x, (set, frozenset)):
@@ -155,6 +190,12 @@ def _freeze_gr1_state_key(x):
 
 
 def _streett1_priority(v_idx, E, C):
+    r"""Parity priority encoding a single Streett pair (E, C).
+
+    A one-pair Streett condition is expressible as a three-priority parity
+    condition, which is what lets the GR(1) punishment product be handed to
+    the same parity solver as the LTL route.
+    """
     if v_idx in C:
         return 0
     if v_idx in E:
@@ -163,6 +204,7 @@ def _streett1_priority(v_idx, E, C):
 
 
 def _streett1_product_to_pgsolver(prod, E, C, owners, out_path):
+    r"""Write a one-pair Streett product game in PGSolver's `.gm` format."""
     max_id = max(0, prod.vcount() - 1)
     lines = [f"parity {max_id};"]
     for v in prod.vs:
@@ -177,6 +219,7 @@ def _streett1_product_to_pgsolver(prod, E, C, owners, out_path):
 
 
 def _parse_pgsolver_printsol(text):
+    r"""Parse PGSolver's `--printsolonly` output into a winning region and strategy."""
     winners = {}
     strategy = {}
     for raw in (text or "").splitlines():
@@ -199,6 +242,11 @@ def _parse_pgsolver_printsol(text):
 
 
 def _solve_streett1_product_with_pgsolver(prod, E, C, owners, tmp_prefix="gr1_pun_"):
+    r"""Solve the GR(1) punishment product with PGSolver via the parity encoding.
+
+    Used when the native Streett/Rabin solver is not applicable; returns the
+    winning region and, when requested, the coalition's punishment strategy.
+    """
     temp_dir = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "temp"))
     if not os.path.isdir(temp_dir):
         temp_dir = None
@@ -240,6 +288,12 @@ def _solve_streett1_product_with_pgsolver(prod, E, C, owners, tmp_prefix="gr1_pu
 
 
 def _build_gr1_pun_strategy_payload(prod, strategy_map):
+    r"""Package a GR(1) punishment strategy for the strategy certificate.
+
+    Theorem 1 extends a returned lasso to a finite-memory Nash equilibrium by
+    switching to this strategy after a deviation; the payload records enough
+    of it to replay that argument.
+    """
     state_lookup = {}
     for v in prod.vs:
         try:

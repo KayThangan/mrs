@@ -1,4 +1,15 @@
 # -*- coding: utf-8 -*-
+r"""GR(1) product game over an arena with an explicit valuation function.
+
+`build_gr1_product_game` pairs each state of a (already sequentialised) game
+with the GR(1) monitor state reached on that state's valuation, and returns
+the game together with its Streett pair (E, C). `generatepun.compute_pun_gr1`
+solves exactly this product to obtain a loser's punishing region without ever
+building an LTL automaton for that loser's goal.
+
+The caller supplies `valuation_fn` because the label layout differs between
+CGS and RMG products and between base and intermediate (deviation) vertices.
+"""
 
 from igraph import Graph
 from gr1 import parse_gr1, update_index
@@ -6,6 +17,7 @@ from utils import alpha2wordset
 
 
 def _normalize_val(val):
+    r"""Flatten a vertex valuation into a flat list of atoms."""
     if val is None:
         return []
     if isinstance(val, tuple) and len(val) == 2 and isinstance(val[1], (list, set, frozenset, tuple)):
@@ -24,6 +36,7 @@ def _normalize_val(val):
 
 
 def build_gr1_dsw(assumptions, guarantees, alphabets):
+    r"""Deterministic Streett automaton for a GR(1) formula (see `gr1_streett`)."""
     m = len(assumptions)
     n = len(guarantees)
 
@@ -60,6 +73,7 @@ def build_gr1_dsw(assumptions, guarantees, alphabets):
 
 
 def _dsw_delta(dsw, q_idx, valuation, alphabets):
+    r"""Transition function of the deterministic Streett automaton."""
     atoms = _normalize_val(valuation)
     L_t = set(alphabets).intersection(set(atoms))
     if not L_t:
@@ -69,6 +83,15 @@ def _dsw_delta(dsw, q_idx, valuation, alphabets):
 
 
 def build_gr1_product_game(game, gr1_formula, alphabets, valuation_fn):
+    r"""Product of a sequentialised game with a GR(1) monitor.
+
+    `valuation_fn` supplies each vertex's valuation, because the label layout
+    differs between CGS and RMG products and between base and intermediate
+    (deviation) vertices. Returns the product together with its Streett pair
+    (E, C); `generatepun.compute_pun_gr1` solves exactly this to obtain a
+    loser's punishing region without ever building an LTL automaton for that
+    loser's goal.
+    """
     assumptions, guarantees = parse_gr1(gr1_formula)
     m = len(assumptions)
     n = len(guarantees)

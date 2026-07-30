@@ -1,4 +1,12 @@
 # -*- coding: utf-8 -*-
+r"""Non-emptiness: does the game have any Nash equilibrium at all?
+
+The cheapest of the four queries -- no queried specification is involved, so
+no query automaton is built. It still needs the full punishment construction,
+because a winner set is only realisable when every loser stays punishable
+(the Pun_l regions of Definition 2), so this module doubles as the smallest
+end-to-end exercise of `generatepun`.
+"""
 
 from igraph import *
 from utils import *
@@ -8,6 +16,15 @@ from gr1 import is_gr1
 import time
 
 def nonemptiness(modules,GPar,draw_flag,cgsFlag, M):
+    r"""Decide whether the game has any Nash equilibrium.
+
+    No queried specification and hence no query automaton: for each winner
+    set it computes the losers' punishing regions, restricts the product to
+    them, and checks whether the restricted graph still admits a play
+    realising that payoff vector.
+
+    Returns (PGSolver time in ms, max TTPG vertices, max TTPG edges).
+    """
     TTPG_vmax=0 #count the max number of vertices in TTPG/GPar sequentialisation
     TTPG_emax=0 #count the max number of edges in TTPG/GPar sequentialisation
     TTPG = Graph(directed=True) #init GPar sequentialisation

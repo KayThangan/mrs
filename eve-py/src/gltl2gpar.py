@@ -1,4 +1,23 @@
 # -*- coding: utf-8 -*-
+r"""G_LTL -> G_PAR: the temporal equilibrium product, and its sequentialisation.
+
+`convertG` (RMG) and `convertG_cgs` (CGS) build the product of the arena with
+the players' deterministic parity automata. Product states pair an arena
+state with the automaton memory and each state carries a `colour` map from
+player name to that player's priority, so the payoff vector of a play is read
+off the priorities occurring infinitely often. This is the H_W of the paper's
+"The MRS Problem" section on the automata route.
+
+`sequencer_rmg_single` / `sequencer_cgs_single` turn the concurrent product
+into the two-player *sequentialised* game for one designated player: the
+coalition N \ {j} moves first into an intermediate vertex (marked `itd`), and
+the deviator j replies. Those games are the input to the punishment
+computation of Algorithm 1 line 2, and they are also where the `TTPG_vmax` /
+`TTPG_emax` figures reported by the tool come from.
+
+Building one sequentialised game per loser rather than one for all players is
+deliberate: the Nash condition only has to resist one deviator at a time.
+"""
 
 #import itertools
 from igraph import *
@@ -9,6 +28,7 @@ from utils import check_draw_flag, check_verbose_flag
 
 
 def _copy_vertices_only_graph(G):
+    r"""Copy a graph's vertices and attributes, dropping all edges."""
     H = Graph(directed=True)
     H.add_vertices(G.vcount())
     for attr in G.vs.attributes():
@@ -22,6 +42,7 @@ def _copy_vertices_only_graph(G):
 '''sequentialisation of GPar to two-player zero-sum parity game'''
 def sequencer(GPar,modules):
     # TTPG = Graph(directed=True)
+    r"""Sequentialise the product for every player (legacy bulk variant)."""
     TTPG_vmax=0
     TTPG_emax=0
 #    S_intermediate=set()
@@ -121,6 +142,7 @@ def sequencer(GPar,modules):
     
 '''sequentialisation of RMG GPar to two-player zero-sum parity game'''
 def sequencer_rmg(GPar,modules):
+    r"""Sequentialise an RMG product for every player (legacy bulk variant)."""
     TTPG = Graph(directed=True)    
     TTPG_vmax=0
     TTPG_emax=0
@@ -249,6 +271,17 @@ def sequencer_rmg(GPar,modules):
     return TTPG,TTPG_vmax,TTPG_emax
     
 def sequencer_cgs_single(idx,GPar,TTPG,modules):
+    r"""Sequentialise a CGS product into the deviation game for one player.
+
+    The concurrent product is turned into a two-player turn-based game: from
+    a base vertex the coalition N \ {idx} commits its joint action, reaching
+    an intermediate vertex (marked `itd`), and player `idx` then replies with
+    its own action. Solving this game gives that player's punishing region
+    Pun_idx (Algorithm 1 line 2).
+
+    One game is built per loser rather than one for all players, because the
+    Nash condition only needs to resist a single deviator at a time.
+    """
     m = modules[idx]
 #    print list((modules[idx])[1])[0]
     pl_name=list((modules[idx])[1])[0]
@@ -361,6 +394,11 @@ def sequencer_cgs_single(idx,GPar,TTPG,modules):
     return True
     
 def sequencer_rmg_single(idx,GPar,TTPG,modules):
+    r"""Sequentialise an RMG product into the deviation game for one player.
+
+    The RMG counterpart of `sequencer_cgs_single`; see there for the shape of
+    the construction and its role in Algorithm 1.
+    """
     m = modules[idx]
 #    print list((modules[idx])[1])[0]
     pl_name=list((modules[idx])[1])[0]
@@ -508,6 +546,12 @@ def sequencer_rmg_single(idx,GPar,TTPG,modules):
     
 '''this function generates direction based on players/modules coalition'''
 def generate_coal_dir(prev_val,coalition):
+    r"""Enumerate the joint actions available to a coalition at a valuation.
+
+    Evaluates each module's guarded commands at the current valuation and
+    takes the product of the enabled updates, which is the coalition's move
+    set in the sequentialised game.
+    """
     direction=[]
     for updateCommand in jointEnabled(guardEval(set(list(prev_val)),coalition)):
             commands=[]
@@ -532,6 +576,7 @@ def generate_coal_dir(prev_val,coalition):
 
     
 def drawTTPG_rand(TTPG):
+    r"""Draw a sequentialised deviation game (random layout)."""
     layout = TTPG.layout('random')
 #    mc = max_prior(TTPG)+1
 #    r = 3*(float(TTPG.vcount())/mc)
@@ -560,6 +605,15 @@ def drawTTPG_rand(TTPG):
 
 '''convert LTL Game to Parity Game (RMGs)'''
 def convertG(modules,DPWs,M):
+    r"""Build the temporal equilibrium product H_W for an RMG (G_LTL -> G_PAR).
+
+    Product states pair a Kripke state of the arena with one state per
+    player's deterministic parity automaton, and each state's `colour` maps a
+    player name to that player's priority there. A play's payoff vector is
+    then read off the priorities that occur infinitely often, which is what
+    makes acceptance in this graph the payoff condition of the paper's
+    "The MRS Problem" section.
+    """
     GPar = Graph(directed=True)
     dpw_states = {}
 #    print M.vs[0]['label'] 
@@ -726,6 +780,15 @@ def convertG(modules,DPWs,M):
     
     """this function converts G_LTL to G_Par"""
 def convertG_cgs(modules,DPWs,M):
+    r"""Build the temporal equilibrium product H_W for a CGS (G_LTL -> G_PAR).
+
+    The CGS counterpart of `convertG`: states pair an LTS state with the
+    players' parity-automaton states, and edges are labelled with the joint
+    action that induces the arena transition. Because the arena transition
+    function is deterministic in the joint action, each product edge projects
+    onto exactly one arena transition -- the property that makes the
+    projection of a product lasso preserve its edge count.
+    """
     GPar = Graph(directed=True)
     dpw_states = {}
     s0 = ['M-0'] 
@@ -843,6 +906,7 @@ def convertG_cgs(modules,DPWs,M):
     return GPar
 
 def forpraline(GPar):
+    r"""Debug helper: dump the product graph in a flat textual form."""
     print("FOR PRALINE")
 
 
@@ -929,6 +993,7 @@ def forpraline(GPar):
 def drawGPar(GPar):
     # for v in GPar.vs:
     #     print(v)
+    r"""Draw a product graph to `arena.png` / `str.png`."""
     layout = GPar.layout('kk')
 #    GPar.es['label']=[word for word in GPar.es["word"]]
 #    GPar.vs['label']=[('q'+str(v.index),v['colour']) for v in GPar.vs]
@@ -964,12 +1029,14 @@ def drawGPar(GPar):
     # out.save('../../../outputs/synth_sigma.png')
 
 def update_labs(GPar):
+    r"""Refresh vertex labels after a product construction."""
     GPar.es['word']=[label for label in GPar.es["label"]]
     GPar.es['label']=[None for word in GPar.es["word"]]
     # GPar.es['label'] = [e.index for e in GPar.es]
     GPar.vs['name']=[v.index for v in GPar.vs]
     
 def max_colour(GPar):
+    r"""Largest summed priority over the product's vertices."""
     mc=0
     for v in GPar.vs:
         sigma=0
@@ -980,6 +1047,7 @@ def max_colour(GPar):
     return mc
     
 def get_max_prior(TTPG):
+    r"""Largest parity priority in a sequentialised game (PGSolver header)."""
     mp=0
     for v in TTPG.vs:
         if mp<v['prior']:
@@ -989,6 +1057,7 @@ def get_max_prior(TTPG):
 '''get next M-state for RMGs'''
 def get_next_mstate(cur_stup,d,M):
     # print ('cur_stup',cur_stup['label'])
+    r"""Arena successor of a product state under a joint action (RMG)."""
     idx_next = gltl_tau(get_mstate(cur_stup['label']),d,M)
 #    print 'idx_next',idx_next
     if idx_next==None:
@@ -1000,6 +1069,7 @@ def get_next_mstate(cur_stup,d,M):
 '''get next M-state for CGS'''
 def get_next_mstate_cgs(cur_stup,d,M):
 #    print 'cur_stup',cur_stup['val'],d
+    r"""Arena successor of a product state under a joint action (CGS)."""
     idx_next,nextLabel = gltl_tau_cgs(get_mstate(cur_stup['label']),d,M)
 #    print 'idx_next',idx_next
     if idx_next==None:
@@ -1008,6 +1078,7 @@ def get_next_mstate_cgs(cur_stup,d,M):
         return 'M-'+str(idx_next),nextLabel
     
 def get_next_qtup(state,d,DPWs,modules,stup_next):
+    r"""Successor tuple of the players' parity-automaton states."""
     for m in modules:
         w = set(d).intersection(set(list(m[6])))
         qNext = delta_dpw(DPWs[list(m[1])[0]],get_qidx(state['label'],list(m[1])[0]),w)
@@ -1016,6 +1087,12 @@ def get_next_qtup(state,d,DPWs,modules,stup_next):
     return set(stup_next)
     
 def get_colour(state,d,DPWs,modules,stup_next): #returns next q states and colours
+    r"""Successor automaton states together with their parity priorities.
+
+    Each player's automaton is advanced on the projection of the valuation to
+    that player's alphabet; the priority of the state reached becomes that
+    player's entry in the product state's colour map.
+    """
     colour_tuple={}
     # print '\nstate',state
     # print '\nd',d
@@ -1037,6 +1114,7 @@ def get_colour(state,d,DPWs,modules,stup_next): #returns next q states and colou
 def delta_dpw(dpw,qidx,d):
     #d is already set
 #    print 'd',d
+    r"""Transition function of one deterministic parity automaton."""
     if not d:
         w = ['']
     else:
@@ -1048,6 +1126,7 @@ def delta_dpw(dpw,qidx,d):
             return edge.target
     
 def get_qidx(stup,player_name):
+    r"""Extract one player's automaton-state index from a product label."""
     for q in stup:
         # print 'q',q
         if player_name == q.split('-')[0]:
@@ -1055,6 +1134,7 @@ def get_qidx(stup,player_name):
             return int(q.split('-')[1])
                 
 def get_mstate(stup):
+    r"""Extract the arena-state index from a product label."""
     for s in stup:
         # print ('get_mstate',s)
         if "M-" in s:
@@ -1076,6 +1156,7 @@ def gltl_tau(sidx,d,M):
 
 def gltl_tau_cgs(sidx,d,M):
 #    print 'YYY',sidx,M.vs[int(sidx)]['label']
+    r"""Arena transition lookup for CGS products."""
     try:
         succ_by_direction = M["__cgs_succ_by_direction"]
     except Exception:
@@ -1121,6 +1202,7 @@ def gltl_tau_cgs(sidx,d,M):
 #    return None
             
 def cgs_tau(sidx,d,M):
+    r"""Arena successor whose valuation matches a given letter (CGS)."""
     for s in M.successors(int(sidx)):
 #        print M.vs[s]
         if set(M.vs[s]['label'][1])==set(d):
@@ -1153,6 +1235,7 @@ def cgs_tau(sidx,d,M):
 #    return st_prod
     
 def graph2states(g):
+    r"""Name every arena state as 'M-<index>' for use in product labels."""
     s = []
     for v in g.vs:
         s.append('M-'+str(v.index))

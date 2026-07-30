@@ -1,4 +1,38 @@
 # -*- coding: utf-8 -*-
+r"""The fully native GR(1) pipeline -- no LTL determinisation anywhere.
+
+When every player goal is GR(1), the recurrence implications are compiled to
+small Streett monitors instead of being pushed through the LTL automata
+route, and the arena is producted directly with those monitors
+(`build_native_gr1_product`). When the queried specification is GR(1) too,
+`_product_with_spec_gr1` keeps the query native as well; when it is general
+LTL, `_product_with_nbw` synchronises with a nondeterministic Buchi automaton
+for the query only. This split is what the paper's Theorem 3 (GR(1)--LTL,
+PSPACE-complete) and Theorem 4 (GR(1)--GR(1), NP-complete) separate.
+
+`_run_native_gr1_core` is the shared driver for all four queries and follows
+Algorithm 1:
+
+    per winner set W:
+      line 2  `_ensure_loser_punishment_cache` -> Pun_l via `generatepun`
+      line 3  `build_native_GPar_L_from_intersections` -> hat{H}_W
+      line 4  `_solve_existence_on_candidate` -> shortest accepted lasso
+
+Witness search comes in an explicit-graph form and an on-the-fly form
+(`_product_arrays_with_nbw_on_the_fly`, `_shortest_gr1_ltl_fair_lasso_on_the_fly`).
+The on-the-fly form never materialises the query product: it walks the
+product as flat arrays, which is what keeps the GR(1)--LTL agent-scaling runs
+inside the memory budget at the sizes reported in the paper's Figure 5.
+
+`_minimise_lasso_by_valuation` post-processes a returned lasso by collapsing
+repetitions that are indistinguishable in the projected valuation sequence.
+That is a projection-level tidy-up of an already optimal product lasso, and
+it is subject to Remark 1: minimality is relative to the chosen product
+construction.
+
+Entry points `enash_gr1_native`, `anash_gr1_native`, `nonemptiness_gr1_native`
+and `crs_gr1_native` mirror the automata-route functions of the same name.
+"""
 
 import copy
 import itertools
@@ -46,6 +80,14 @@ from direct_lasso import (
 
 
 class NativeGR1GoalInfo:
+    r"""A player's GR(1) goal compiled to a Streett monitor.
+
+    Holds the parsed assumptions and guarantees plus the monitor indices that
+    track how far each conjunct has progressed. Keeping the goal in this form
+    -- rather than determinising an LTL automaton for it -- is what makes the
+    GR(1) settings polynomial in the goal (Theorems 3 and 4) where LTL--LTL is
+    doubly exponential (Theorem 2).
+    """
     def __init__(self, idx, name, formula, alphabets):
         self.idx = idx
         self.name = name
@@ -95,6 +137,7 @@ class NativeGR1GoalInfo:
 
 
 def _log_mrs_graph_counts_from_graph(graph, stage="restricted_acceptance", winners=None, method=None):
+    r"""Emit an [MRS_GRAPH] size marker for the evaluation logger."""
     if os.environ.get("YNOT_LOG_MRS_GRAPH_COUNTS", "0") != "1":
         return
     if graph is None:
@@ -116,6 +159,7 @@ def _log_mrs_graph_counts_from_graph(graph, stage="restricted_acceptance", winne
 
 
 def _log_mrs_graph_counts_from_witness(witness, winners=None):
+    r"""Emit an [MRS_GRAPH] size marker taken from a witness result."""
     if witness is None:
         return
     graph = witness.get("accept_graph") if isinstance(witness, dict) else None
@@ -124,6 +168,11 @@ def _log_mrs_graph_counts_from_witness(witness, winners=None):
 
 
 class NativeGR1SpecInfo:
+    r"""The queried specification compiled to a GR(1) monitor.
+
+    Present only when the query is itself in GR(1); a general LTL query goes
+    through `_product_with_nbw` instead.
+    """
     def __init__(self, formula, alphabets):
         self.formula = formula
         self.alphabets = list(alphabets) if alphabets is not None else []
@@ -155,6 +204,7 @@ class NativeGR1SpecInfo:
 
 
 def _set_graph_labels(G):
+    r"""Give every vertex a stable name equal to its index."""
     if G.ecount() > 0 and "label" in G.es.attributes():
         G.es["word"] = [lbl for lbl in G.es["label"]]
         G.es["label"] = [None for _ in G.es]
@@ -164,6 +214,7 @@ def _set_graph_labels(G):
 
 
 def _freeze_key(x):
+    r"""Hashable key for a nested state label."""
     if isinstance(x, dict):
         return ("dict", tuple(sorted((str(k), _freeze_key(v)) for k, v in x.items())))
     if isinstance(x, (set, frozenset)):
@@ -178,6 +229,11 @@ def _freeze_key(x):
 
 
 def _vertex_streett_partition_key(v):
+    r"""Signature of a vertex for the Streett-quotient reduction.
+
+    Two vertices may only be merged when they agree on everything acceptance
+    can observe: valuation and monitor mode.
+    """
     attrs = set(v.attributes())
     colour = v["colour"] if "colour" in attrs else None
     val = v["val"] if "val" in attrs else None
@@ -196,6 +252,13 @@ def _vertex_streett_partition_key(v):
 
 
 def _streett_graph_reduce_quotient(g):
+    r"""Bisimulation-style quotient of a Streett product graph.
+
+    Refines the partition induced by `_vertex_streett_partition_key` until it
+    is stable under the transition relation, then collapses each block. The
+    quotient preserves the accepted language; per Remark 1 the *optimum* it
+    exposes is still relative to the product actually constructed.
+    """
     if g.vcount() <= 1:
         if "name" in g.vs.attributes():
             g.vs["name"] = [i for i in range(g.vcount())]
@@ -320,11 +383,13 @@ def _reduce_streett_graph(g, streett_mode=None, stage="graph", verbose=False):
 
 
 def _goal_token(pl_name, st):
+    r"""Label token 'player-<monitor state>' used inside product labels."""
     return f"{pl_name}-A{st[0]}-G{st[1]}"
 
 
 def _monitor_state_from_vertex_label(label, pl_name):
     # Optional fallback parser if attr is missing.
+    r"""Read one player's monitor state out of a product vertex label."""
     for x in label:
         if isinstance(x, str) and x.startswith(pl_name + "-A"):
             try:
@@ -339,6 +404,7 @@ def _monitor_state_from_vertex_label(label, pl_name):
 
 
 def _build_goal_infos(modules):
+    r"""Parse every player's GR(1) goal into a `NativeGR1GoalInfo`."""
     infos = []
     for idx, m in enumerate(modules):
         pl_name = list(m[1])[0]
@@ -349,6 +415,7 @@ def _build_goal_infos(modules):
 
 
 def _dummy_colour_tuple(modules):
+    r"""Neutral colour map, for vertices whose priorities are unused."""
     return {list(m[1])[0]: 0 for m in modules}
 
 
@@ -368,6 +435,12 @@ def _build_m_successor_lookup_by_label(M):
 
 
 def build_native_gr1_product_rmg(modules, M, goal_infos):
+    r"""Build the native GR(1) product arena for an RMG.
+
+    Pairs each Kripke state with every player's Streett monitor state,
+    exploring forward from the initial state. No LTL automaton is constructed
+    for any goal.
+    """
     state_to_idx = {}
     dir_cache = {}
     dir_proj_cache = {}
@@ -481,6 +554,12 @@ def build_native_gr1_product_rmg(modules, M, goal_infos):
 
 
 def build_native_gr1_product_cgs(modules, M, goal_infos):
+    r"""Build the native GR(1) product arena for a CGS.
+
+    The CGS counterpart of `build_native_gr1_product_rmg`; product edges carry
+    the joint action, so each edge still projects onto exactly one arena
+    transition.
+    """
     GPar = Graph(directed=True)
     state_to_idx = {}
 
@@ -551,6 +630,13 @@ def build_native_gr1_product_cgs(modules, M, goal_infos):
 
 
 def build_native_gr1_product(modules, M, cgsFlag, streett_mode=None, verbose=False):
+    r"""Build the native GR(1) product arena (Algorithm 1 line 1, GR(1) route).
+
+    Dispatches on CGS vs RMG and optionally reduces the result
+    (`streett_mode` = 'small' or 'tight'). Returns the product together with
+    the per-player `NativeGR1GoalInfo` records that later steps use to read
+    off acceptance.
+    """
     goal_infos = _build_goal_infos(modules)
     if cgsFlag:
         GPar = build_native_gr1_product_cgs(modules, M, goal_infos)
@@ -562,6 +648,7 @@ def build_native_gr1_product(modules, M, cgsFlag, streett_mode=None, verbose=Fal
 
 
 def _extract_base_idx_from_label(label):
+    r"""Recover the base product index from a sequentialised vertex label."""
     for x in label:
         if isinstance(x, str) and x.startswith("M-"):
             try:
@@ -572,6 +659,7 @@ def _extract_base_idx_from_label(label):
 
 
 def _controlled_vars(module_entry):
+    r"""Variables controlled by one module."""
     try:
         return set(str(x) for x in list(module_entry[2]))
     except Exception:
@@ -579,6 +667,7 @@ def _controlled_vars(module_entry):
 
 
 def _intermediate_coalition_key(label):
+    r"""Base state and coalition action of an intermediate vertex."""
     base_idx = None
     coalition_part = None
     for x in label:
@@ -593,6 +682,16 @@ def _intermediate_coalition_key(label):
 
 
 def _compute_secure_edge_set_for_loser(GPar, TTPG_j, pun_states, pl_idx, modules):
+    r"""Secure edges for one loser -- the Sec_l condition of Definition 2.
+
+    An edge e is secure for player l when, holding the coalition's part of
+    e's joint action fixed, *every* reply available to l leads into l's
+    punishing region Pun_l. Edges that fail this test are dropped, which is
+    what stops the witness from passing through a position where the deviator
+    could escape punishment.
+
+    The native counterpart of `utils.compute_secure_edge_set_for_loser`.
+    """
     pun_states = set(pun_states)
     coalition_vars = set()
     for k, m in enumerate(modules):
@@ -635,6 +734,7 @@ def _compute_secure_edge_set_for_loser(GPar, TTPG_j, pun_states, pl_idx, modules
 
 
 def build_native_GPar_L(GPar, losers, PUN_by_player, secure_edges_by_player):
+    r"""Restrict the native product to the losers' regions and secure edges."""
     if not losers:
         return copy.copy(GPar)
 
@@ -667,6 +767,12 @@ def build_native_GPar_L(GPar, losers, PUN_by_player, secure_edges_by_player):
 
 
 def build_native_GPar_L_from_intersections(GPar, allowed_states, allowed_secure_edges=None):
+    r"""Build hat{H}_W from pre-intersected state and edge sets.
+
+    Algorithm 1 line 3 on the native route. Edges are filtered before
+    vertices are deleted so that the supplied edge indices still refer to the
+    original graph.
+    """
     allowed_states = set(allowed_states)
     if not allowed_states or 0 not in allowed_states:
         return Graph(directed=True)
@@ -689,6 +795,7 @@ def build_native_GPar_L_from_intersections(GPar, allowed_states, allowed_secure_
 
 
 def _parity_dim_to_streett_pairs(G, dim_name):
+    r"""Convert one parity dimension into the equivalent Streett pairs."""
     pairs = []
     if G.vcount() == 0:
         return pairs
@@ -711,6 +818,7 @@ def _parity_dim_to_streett_pairs(G, dim_name):
 
 
 def _reachable_vertices(G, init_idx=0):
+    r"""Vertices reachable from the initial state."""
     if G.vcount() == 0 or init_idx >= G.vcount():
         return set()
     with warnings.catch_warnings():
@@ -722,6 +830,7 @@ def _reachable_vertices(G, init_idx=0):
 
 
 def _is_nontrivial_scc(G, comp):
+    r"""True when a component can host a non-empty loop."""
     if len(comp) > 1:
         return True
     v = comp[0]
@@ -729,6 +838,7 @@ def _is_nontrivial_scc(G, comp):
 
 
 def _scc_satisfies_streett(comp_set, streett_pairs):
+    r"""True when a component satisfies every Streett pair."""
     for E, C, _name in streett_pairs:
         if (comp_set & E) and not (comp_set & C):
             return False
@@ -736,6 +846,7 @@ def _scc_satisfies_streett(comp_set, streett_pairs):
 
 
 def _scc_satisfies_rabin(comp_set, rabin_pair):
+    r"""True when a component satisfies a Rabin pair."""
     if rabin_pair is None:
         return True
     E, C, _name = rabin_pair
@@ -743,6 +854,7 @@ def _scc_satisfies_rabin(comp_set, rabin_pair):
 
 
 def _nontrivial_sccs_within(G, vertices):
+    r"""Non-trivial SCCs of the subgraph induced by a vertex set."""
     vertices = sorted(set(vertices))
     if not vertices:
         return []
@@ -801,6 +913,7 @@ def _accepting_cycle_components(G, seed_set, streett_pairs, rabin_pair=None):
 
 
 def _shortest_path_vertices(G, src, dst, restrict_to=None):
+    r"""Shortest path between two vertices, optionally restricted."""
     if src == dst:
         return [src]
     if restrict_to is None:
@@ -816,6 +929,7 @@ def _shortest_path_vertices(G, src, dst, restrict_to=None):
 
 
 def _cycle_through_targets(G, comp_set, targets):
+    r"""A cycle inside a component visiting every required target set."""
     comp_list = sorted(comp_set)
     if not targets:
         targets = [comp_list[0]]
@@ -857,6 +971,7 @@ def _cycle_through_targets(G, comp_set, targets):
 
 
 def _build_lasso_witness_graph(G, lasso_vertex_seq):
+    r"""Materialise a returned lasso as a small standalone witness graph."""
     edge_ids = []
     for u, v in zip(lasso_vertex_seq, lasso_vertex_seq[1:]):
         try:
@@ -943,6 +1058,7 @@ def _parity_encode_acceptance_pairs(G, streett_pairs, rabin_pair=None):
 
 
 def _lasso_names_to_vertices(G, names):
+    r"""Map lasso vertex names back to indices."""
     if not names:
         return []
     name_to_vid = {}
@@ -956,6 +1072,15 @@ def _lasso_names_to_vertices(G, names):
 
 
 def generalized_accepting_lasso(G, streett_pairs, rabin_pair=None, need_witness=True):
+    r"""Find an accepting lasso for a generalised Streett (optionally Rabin)
+    condition.
+
+    Existence-oriented: it locates a component that satisfies the condition
+    and builds *some* lasso through it. The MRS searches
+    (`_shortest_gr1_ltl_fair_lasso`, `pbls_opt`) are what return a *shortest*
+    one; this is the non-optimising path used when only a yes/no answer is
+    needed.
+    """
     if G.vcount() == 0:
         return None
 
@@ -1040,6 +1165,7 @@ def generalized_accepting_lasso(G, streett_pairs, rabin_pair=None, need_witness=
 
 
 def _attach_base_gr1_state(product_graph, base_graph):
+    r"""Carry the base GR(1) monitor state into a derived product."""
     if "gr1_state" not in base_graph.vs.attributes():
         return product_graph
     gr1_states = []
@@ -1059,6 +1185,13 @@ def _attach_base_gr1_state(product_graph, base_graph):
 
 
 def _product_with_spec_gr1(base_graph, spec_info, cgsFlag):
+    r"""Product with a GR(1) query, keeping it native.
+
+    Adds the query's own monitor as further Streett pairs instead of
+    translating it to an automaton. This is the construction behind
+    Theorem 4: the graph stays polynomial and all the difficulty moves into
+    covering several recurrence obligations with one loop.
+    """
     P = Graph(directed=True)
     state_to_idx = {}
     base_v_attrs = set(base_graph.vs.attributes())
@@ -1170,6 +1303,7 @@ def _product_with_spec_gr1(base_graph, spec_info, cgsFlag):
 
 
 def _nbw_word_matches(edge_word, word):
+    r"""True when an NBW edge label accepts a valuation letter."""
     ew = set(edge_word or set())
     if ew == set(["True"]):
         return True
@@ -1177,6 +1311,7 @@ def _nbw_word_matches(edge_word, word):
 
 
 def _nbw_successors(NBW, q, word, _cache=None):
+    r"""Memoised NBW successors under a letter."""
     if _cache is not None:
         key = (q, frozenset(word))
         hit = _cache.get(key)
@@ -1198,6 +1333,7 @@ def _nbw_successors(NBW, q, word, _cache=None):
 
 
 def _nbw_init_index(NBW):
+    r"""Index of the NBW's initial state (labelled 'init')."""
     try:
         return NBW.vs.find(label="init").index
     except Exception:
@@ -1205,6 +1341,12 @@ def _nbw_init_index(NBW):
 
 
 def _product_with_nbw(base_graph, NBW_prop, alphabets, cgsFlag):
+    r"""Product with a nondeterministic Buchi automaton for a general LTL query.
+
+    Used in the GR(1)--LTL setting: the players stay native, only the query
+    is translated, and it is never determinised. Acceptance on the result is
+    the players' Streett pairs plus the query's single Buchi condition.
+    """
     P = Graph(directed=True)
     if base_graph.vcount() == 0 or NBW_prop is None or NBW_prop.vcount() == 0:
         return P, []
@@ -1292,6 +1434,7 @@ def _product_with_nbw(base_graph, NBW_prop, alphabets, cgsFlag):
 
 
 class _ImplicitGraphStats:
+    r"""Vertex/edge counts of a product that is never materialised."""
     def __init__(self, states, edges):
         self._states = int(states)
         self._edges = int(edges)
@@ -1304,6 +1447,11 @@ class _ImplicitGraphStats:
 
 
 def _nbw_product_stats_with_edge_multiplicity(base_graph, NBW_prop, alphabets, cgsFlag):
+    r"""Count the NBW product's states and transitions without building it.
+
+    Fills the Product Graph column for rows whose product is too large to
+    materialise, including rows that would otherwise time out.
+    """
     ctx = _product_arrays_with_nbw_on_the_fly(base_graph, NBW_prop, alphabets, cgsFlag)
     if ctx is None:
         return Graph(directed=True)
@@ -1331,6 +1479,7 @@ def _nbw_product_stats_with_edge_multiplicity(base_graph, NBW_prop, alphabets, c
 
 
 def _decode_array_lasso(names, prefix_vertices, cycle_vertices, used):
+    r"""Turn an array-form prefix and cycle into the standard result dict."""
     prefix_names = [names[v] for v in prefix_vertices]
     cycle_names = [names[v] for v in cycle_vertices]
     lasso = prefix_names + cycle_names[1:]
@@ -1345,6 +1494,7 @@ def _decode_array_lasso(names, prefix_vertices, cycle_vertices, used):
 
 
 def _array_hit_masks(n_states, visit_sets):
+    r"""Per-state obligation bitmask, array form."""
     masks = [0] * n_states
     for bit, visit in enumerate(visit_sets):
         b = 1 << bit
@@ -1355,6 +1505,7 @@ def _array_hit_masks(n_states, visit_sets):
 
 
 def _array_bfs_prefix(out, init=0):
+    r"""BFS distances and predecessors from the initial state, array form."""
     n_states = len(out)
     dist = [math.inf] * n_states
     pred = [None] * n_states
@@ -1375,6 +1526,11 @@ def _array_bfs_prefix(out, init=0):
 
 
 def _array_shortest_single_visit_lasso(names, out, visit, allowed, dist0, pred0, sccs, max_total_len=None):
+    r"""Shortest accepting lasso for one visit obligation, array form.
+
+    The array-based twin of `direct_lasso._shortest_single_visit_lasso`, used
+    by the on-the-fly product where no igraph object exists.
+    """
     n_states = len(out)
     rin = [[] for _ in range(n_states)]
     for u in range(n_states):
@@ -1433,6 +1589,12 @@ def _array_shortest_single_visit_lasso(names, out, visit, allowed, dist0, pred0,
 
 
 def _array_shortest_fair_lasso(names, out, visit_sets=None, avoid_states=None, max_total_len=None):
+    r"""Shortest lasso meeting several visit obligations, array form.
+
+    The array-based twin of `direct_lasso.shortest_fair_lasso`: obligations
+    are tracked as a bitmask during a BFS over (state, mask) pairs inside a
+    single SCC of the allowed subgraph.
+    """
     if not out:
         return None
     visit_sets = [set(vs) for vs in (visit_sets or [])]
@@ -1516,6 +1678,12 @@ def _array_shortest_fair_lasso(names, out, visit_sets=None, avoid_states=None, m
 
 
 def _gr1_mode_sets_from_product_states(product_gr1_states, goal_info, winner):
+    r"""Visit and avoid sets encoding one player's GR(1) goal on the product.
+
+    A winner's goal becomes obligations the loop must meet; a loser's goal
+    becomes states the loop must avoid, so that the loop realises exactly the
+    input winner set.
+    """
     if goal_info.m == 0:
         assumption_done = set(range(len(product_gr1_states)))
     else:
@@ -1557,6 +1725,13 @@ def _gr1_mode_sets_from_product_states(product_gr1_states, goal_info, winner):
 
 
 def _product_arrays_with_nbw_on_the_fly(base_graph, NBW_prop, alphabets, cgsFlag):
+    r"""Explore the query product lazily, as flat arrays.
+
+    Never materialises the product graph: states are numbered as they are
+    discovered and successors are computed on demand. This is what keeps the
+    GR(1)--LTL agent-scaling runs inside the memory budget at the sizes
+    plotted in the paper's Figure 5.
+    """
     if base_graph.vcount() == 0 or NBW_prop is None or NBW_prop.vcount() == 0:
         return None
 
@@ -1645,6 +1820,7 @@ def _product_arrays_with_nbw_on_the_fly(base_graph, NBW_prop, alphabets, cgsFlag
 
 
 def _build_otf_lasso_witness_graph(ctx, lasso_names):
+    r"""Rebuild a small igraph witness from an on-the-fly lasso."""
     W = Graph(directed=True)
     if not lasso_names:
         return W
@@ -1687,6 +1863,13 @@ def _build_otf_lasso_witness_graph(ctx, lasso_names):
 def _shortest_gr1_ltl_fair_lasso_on_the_fly(
     base_graph, NBW_prop, alphabets, cgsFlag, goal_infos, winners, max_total_len=None
 ):
+    r"""Shortest accepted lasso for GR(1) goals and an LTL query, lazily.
+
+    Algorithm 1 line 4 for the GR(1)--LTL setting, run over the on-the-fly
+    product: the winners' recurrence obligations and the query's Buchi
+    condition become visit sets, the losers' goals become avoid sets, and the
+    masked fair-lasso search returns a shortest lasso meeting all of them.
+    """
     ctx = _product_arrays_with_nbw_on_the_fly(base_graph, NBW_prop, alphabets, cgsFlag)
     if ctx is None or not ctx["states"]:
         return None
@@ -1741,6 +1924,7 @@ def _shortest_gr1_ltl_fair_lasso_on_the_fly(
 
 
 def _goal_streett_pairs_for_winners(G, goal_infos, winners):
+    r"""Streett pairs expressing that exactly the winners meet their goals."""
     pairs = []
     info_by_idx = {gi.idx: gi for gi in goal_infos}
     for i in winners:
@@ -1751,6 +1935,7 @@ def _goal_streett_pairs_for_winners(G, goal_infos, winners):
 
 
 def _winner_gr1_modes(G, goal_info):
+    r"""Monitor modes witnessing that a winner's GR(1) goal holds."""
     assumption_done, guarantee_done = goal_info.streett_pair_sets(G, attr_key="gr1_state")
     # Vacuous satisfaction first: it adds no visit obligation, so the combos
     # tried earliest carry the fewest covering constraints and typically yield
@@ -1772,6 +1957,7 @@ def _winner_gr1_modes(G, goal_info):
 
 
 def _loser_gr1_modes(G, goal_info):
+    r"""Monitor modes witnessing that a loser's GR(1) goal holds (to be avoided)."""
     if not goal_info.guarantees:
         return []
     assumption_done, guarantee_done = goal_info.streett_pair_sets(G, attr_key="gr1_state")
@@ -1783,6 +1969,11 @@ def _loser_gr1_modes(G, goal_info):
 
 
 def _shortest_gr1_ltl_fair_lasso(G, goal_infos, winners, spec_visit_sets, max_total_len=None):
+    r"""Shortest accepted lasso for GR(1) goals and an LTL query, explicit graph.
+
+    The materialised-product counterpart of
+    `_shortest_gr1_ltl_fair_lasso_on_the_fly`.
+    """
     if G.vcount() == 0:
         return None
 
@@ -1890,6 +2081,13 @@ def _shortest_streett_pairs_fair_lasso(G, streett_pairs, rabin_pair=None, max_to
 
 def _spec_acceptance_pairs(G, pf, PFAlphabets, DPW_prop, cgsFlag, prob, spec_is_gr1,
                            streett_mode=None, verbose=False):
+    r"""Build the acceptance data for the queried specification.
+
+    Returns the graph the search runs on together with the Streett pairs and
+    the optional Rabin pair, dispatching on whether the query is GR(1)
+    (native monitor) or general LTL (Buchi product), and on whether the
+    caller is verifying or looking for a counterexample.
+    """
     if pf is None:
         return G, [], None
 
@@ -1941,6 +2139,7 @@ def _val_token_from_graph(G, name):
 
 
 def _primitive_period_len(seq):
+    r"""Shortest period of a sequence (used to shorten repeated loops)."""
     n = len(seq)
     if n <= 1:
         return n
@@ -2122,6 +2321,7 @@ def _minimise_lasso_by_valuation(G_witness, lasso_res):
 
 
 def _print_witness_lasso(g, lasso_res, modules, winners, pf=None, streett_mode=None, show_details=None):
+    r"""Print the witness lasso, its winners, and the query it satisfies."""
     lasso = lasso_res["lasso_names"]
     method = lasso_res.get("lasso_method", "UNKNOWN")
 
@@ -2178,6 +2378,7 @@ def _print_witness_lasso(g, lasso_res, modules, winners, pf=None, streett_mode=N
 
 
 def _print_witness_acceptance_summary(witness_res):
+    r"""Print which acceptance obligations the returned loop meets."""
     if witness_res is None:
         return
     G = witness_res.get("accept_graph")
@@ -2192,6 +2393,7 @@ def _print_witness_acceptance_summary(witness_res):
 
 
 def _maybe_write_native_strategy_certificate(out, modules, query, pf):
+    r"""Write the strategy certificate when `-c` was given."""
     want_strategy = False
     try:
         want_strategy = check_strategy_flag()
@@ -2235,6 +2437,14 @@ def _maybe_write_native_strategy_certificate(out, modules, query, pf):
 def _solve_existence_on_candidate(G_candidate, goal_infos, winners, prob, pf, PFAlphabets, DPW_prop, cgsFlag, spec_is_gr1,
                                   need_witness=True, streett_mode=None, verbose=False, max_total_len=None,
                                   NBW_prop=None):
+    r"""Decide (and optionally minimise) on one already-restricted candidate.
+
+    Given hat{H}_W for a fixed winner set, build the acceptance data for the
+    query and either check emptiness or run the fragment-specific exact
+    search -- Algorithm 1 line 4 on the native route. `max_total_len` carries
+    the incumbent bound down so that a candidate is abandoned once it cannot
+    beat the best witness so far.
+    """
     if G_candidate.vcount() == 0:
         return None
 
@@ -2542,6 +2752,7 @@ def _solve_existence_on_candidate(G_candidate, goal_infos, winners, prob, pf, PF
 
 def _prepare_punishment_data(modules, GPar, M, cgsFlag, losers, TTPG, PUN, SECURE, perfPGSolver, TTPG_vmax, TTPG_emax,
                              PUN_STRAT=None, streett_mode=None):
+    r"""Compute punishing regions and secure edges for every loser."""
     secure_edges_by_player = {}
     profile_log = (os.environ.get("GR1_NATIVE_PROFILE", "") == "1")
 
@@ -2592,6 +2803,12 @@ def _prepare_punishment_data(modules, GPar, M, cgsFlag, losers, TTPG, PUN, SECUR
 
 def _ensure_loser_punishment_cache(modules, GPar, M, cgsFlag, pl, TTPG, PUN, SECURE, perfPGSolver, TTPG_vmax, TTPG_emax,
                                    profile_log=False, streett_mode=None, PUN_STRAT=None):
+    r"""Compute one loser's Pun_l and secure edges, caching across winner sets.
+
+    The sequentialised game and the punishing region depend only on the
+    player, not on the winner set, so they are computed once and reused by
+    every W that makes that player a loser.
+    """
     pl_name = list(modules[pl][1])[0]
     try:
         game = TTPG[pl_name]
@@ -2636,6 +2853,7 @@ def _ensure_loser_punishment_cache(modules, GPar, M, cgsFlag, pl, TTPG, PUN, SEC
 
 
 def _iter_winner_sets(modules, descending=True):
+    r"""Enumerate winner sets, largest-first unless searching for a counterexample."""
     N = len(modules)
     all_sets = []
     for n in range(N + 1):
@@ -2649,6 +2867,19 @@ def _iter_winner_sets(modules, descending=True):
 
 def _run_native_gr1_core(prob, modules, GPar, goal_infos, M, cgsFlag, pf, DPW_prop, PFAlphabets, draw_flag,
                          streett_mode=None, forced_winner_set=None, NBW_prop=None):
+    r"""Shared driver for all four queries on the native GR(1) route.
+
+    Follows Algorithm 1 for each candidate winner set W:
+      line 2  `_ensure_loser_punishment_cache` -> Pun_l for every loser
+      line 3  `build_native_GPar_L_from_intersections` -> hat{H}_W
+      line 4  `_solve_existence_on_candidate` -> shortest accepted lasso
+
+    With an exact backend enabled and no fixed winner set, the search does
+    not stop at the first witness: it keeps the shortest lasso found so far
+    and bounds the remaining candidates by it.
+
+    Returns (PGSolver time in ms, max TTPG vertices, max TTPG edges).
+    """
     TTPG = Graph(directed=True)
     PUN = {}
     PUN_STRAT = {}
@@ -2708,6 +2939,11 @@ def _run_native_gr1_core(prob, modules, GPar, goal_infos, M, cgsFlag, pf, DPW_pr
             print(f"[GR1 Native/Profile] subset {subset_idx}/{len(winner_sets)} winners={list(w)}")
         losers = [i for i in range(len(modules)) if i not in w]
 
+        # ---- Algorithm 1, line 2: punishing regions Pun_l for every loser, and
+        # the secure edge sets Sec_l of Definition 2. Both are cached per player
+        # because neither depends on the winner set, only on which player is
+        # deviating. If the initial state ever falls outside some Pun_l then
+        # L(hat{H}_W) = {} and this winner set is abandoned immediately.
         early_empty = False
         allowed_states = None
         allowed_secure_edges = None
@@ -2734,6 +2970,10 @@ def _run_native_gr1_core(prob, modules, GPar, goal_infos, M, cgsFlag, pf, DPW_pr
             if profile_log:
                 print("[GR1 Native/Profile] punishment prep skipped (no losers)")
 
+        # ---- Algorithm 1, line 3: hat{H}_W, the punishing-secure restriction.
+        # With no losers there is nothing to punish and the restriction is the
+        # identity, which is why the all-winner rows show hat{H}_W equal to the
+        # product graph in the evaluation tables.
         t_gl = time.time() * 1000
         if losers:
             if early_empty:
@@ -2781,6 +3021,9 @@ def _run_native_gr1_core(prob, modules, GPar, goal_infos, M, cgsFlag, pf, DPW_pr
         if GPar_L.vcount() == 0:
             continue
 
+        # ---- Algorithm 1, line 4: shortest accepting lasso of hat{H}_W.
+        # The incumbent length bounds the remaining search; a lasso of one edge
+        # cannot be beaten, so the enumeration stops there.
         t_acc = time.time() * 1000
         max_total_len = None
         if global_minimise_across_winner_sets and best_edges is not None:
@@ -2858,6 +3101,7 @@ def _run_native_gr1_core(prob, modules, GPar, goal_infos, M, cgsFlag, pf, DPW_pr
 
 def enash_gr1_native(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, PFAlphabets, M,
                      streett_mode=None, NBW_prop=None, forced_winner_set=None):
+    r"""E-Nash on the native GR(1) route; see `_run_native_gr1_core`."""
     out = _run_native_gr1_core("e", modules, GPar, _build_goal_infos(modules), M, cgsFlag, pf, DPW_prop, PFAlphabets,
                                draw_flag, streett_mode=streett_mode, NBW_prop=NBW_prop,
                                forced_winner_set=forced_winner_set)
@@ -2888,6 +3132,7 @@ def enash_gr1_native(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, PFAlphabet
 def anash_gr1_native(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, PFAlphabets, M,
                      streett_mode=None, NBW_prop=None, forced_winner_set=None):
     # Search for a counterexample NE violating the property (for LTL specs, main passes DPW of !pf).
+    r"""A-Nash on the native GR(1) route; see `_run_native_gr1_core`."""
     out = _run_native_gr1_core("a", modules, GPar, _build_goal_infos(modules), M, cgsFlag, pf, DPW_prop, PFAlphabets,
                                draw_flag, streett_mode=streett_mode, NBW_prop=NBW_prop,
                                forced_winner_set=forced_winner_set)
@@ -2916,6 +3161,7 @@ def anash_gr1_native(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, PFAlphabet
 
 
 def nonemptiness_gr1_native(modules, GPar, draw_flag, cgsFlag, M, streett_mode=None):
+    r"""Non-emptiness on the native GR(1) route; see `_run_native_gr1_core`."""
     out = _run_native_gr1_core("n", modules, GPar, _build_goal_infos(modules), M, cgsFlag, None, None, None, draw_flag,
                                streett_mode=streett_mode)
     if out["found"]:
@@ -2938,6 +3184,12 @@ def nonemptiness_gr1_native(modules, GPar, draw_flag, cgsFlag, M, streett_mode=N
 
 def crs_gr1_native(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, PFAlphabets, M,
                    streett_mode=None, NBW_prop=None, forced_winner_set=None):
+    r"""CRS (and MRS) on the native GR(1) route; see `_run_native_gr1_core`.
+
+    This is the entry point for the GR(1)--GR(1) rows of the evaluation,
+    where the default exact procedure is the RC2 OPT-MaxSAT search of
+    `pbls_opt` (Theorem 4).
+    """
     out = _run_native_gr1_core("s", modules, GPar, _build_goal_infos(modules), M, cgsFlag, pf, DPW_prop, PFAlphabets,
                                draw_flag, streett_mode=streett_mode, NBW_prop=NBW_prop,
                                forced_winner_set=forced_winner_set)

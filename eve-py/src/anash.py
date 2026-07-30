@@ -1,4 +1,17 @@
 # -*- coding: utf-8 -*-
+r"""A-Nash: does *every* Nash equilibrium outcome satisfy the queried formula?
+
+The universal rational-verification query. It is decided by searching for a
+counterexample -- an equilibrium outcome violating the formula -- so the
+query automaton is built for the negated specification in `main`, and winner
+sets are enumerated smallest-first, since more losers means a more heavily
+restricted (and therefore smaller) candidate graph.
+
+A-Nash is a decision query and is not part of the MRS output problem: there
+is no single witness to minimise, so `-mrs` does not apply to it. The
+punishment and restriction machinery is nevertheless the same as in `crs`.
+"""
+
 from utils import *
 from gltl2gpar import drawGPar, sequencer_rmg_single, sequencer_cgs_single
 from generatepun import compute_pun, compute_pun_gr1
@@ -7,6 +20,16 @@ import time
 
 
 def anash(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M, forced_winner_set=None):
+    r"""Decide A-Nash: does every Nash equilibrium outcome satisfy the query?
+
+    Decided by searching for a counterexample, so `main` supplies the
+    automaton for the negated specification and winner sets are enumerated
+    smallest-first (more losers => a more heavily restricted, smaller
+    candidate graph). A-Nash is a decision query, so there is no witness to
+    minimise and MRS does not apply.
+
+    Returns (PGSolver time in ms, max TTPG vertices, max TTPG edges).
+    """
     TTPG_vmax = 0  # count the max number of vertices in TTPG/GPar sequentialisation
     TTPG_emax = 0  # count the max number of edges in TTPG/GPar sequentialisation
     TTPG = Graph(directed=True)  # init GPar sequentialisation

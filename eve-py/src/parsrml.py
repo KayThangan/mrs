@@ -1,3 +1,18 @@
+r"""Lexer and parser for the SRML/RML input language (PLY-based).
+
+The concrete syntax accepted here is the one used by every model in
+`eve-py/experiments/`: a sequence of `module NAME controls VARS` blocks, each
+with `init` and `update` guarded commands (`guard ~> assignments`) and a
+temporal `goal`, followed by a `property` block holding the queried
+specification. `--` starts a comment that runs to the end of the line.
+
+Parsing populates the module-level tables (`modules`, `environment`,
+`propFormula`, `PFAlphabets`) that the rest of the pipeline reads. This is
+step 1 of "Recreating MRS" in the supplementary material; the input
+formalisms are Reactive Module Games (Alur & Henzinger 1999) and, when an
+`environment` module is present, Concurrent Game Structures.
+"""
+
 # ------------------------------------------------------------
 # 
 #   SRML parser for Rational Verification

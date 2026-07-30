@@ -1,3 +1,14 @@
+r"""WHY-NOT: interactive explanation of a rejected strategy profile.
+
+After a witness is reported the user may propose an alternative profile
+sigma'; this module replays it against the product, identifies which player
+can profitably deviate, and rebuilds the punishment data needed to explain
+why the proposal is not an equilibrium. It is an explanation facility layered
+on the same Pun_l machinery Algorithm 1 uses, not part of the MRS
+construction itself, and none of the paper's reported measurements go
+through it.
+"""
+
 import ast
 import itertools
 
@@ -136,6 +147,11 @@ def compute_whynot(E_sigma, filename, GPar, PUN, modules, TTPG, cgsFlag, TTPG_vm
 
 def sigma_minus(GPar, strprof, pl_name, modules, E_sigma):
 
+    r"""Strategy profile with one player's strategy removed.
+
+    Used by WHY-NOT to test a proposed profile against a single player's
+    unilateral deviations.
+    """
     convar = get_con_vars(pl_name,modules)
 
     # updated_strpof = {}

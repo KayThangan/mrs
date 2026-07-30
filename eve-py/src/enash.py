@@ -1,4 +1,18 @@
 # -*- coding: utf-8 -*-
+r"""E-Nash: does *some* Nash equilibrium outcome satisfy the queried formula?
+
+This is the existential rational-verification query of Definition 1, and it
+shares its construction with CRS -- the two differ only in how the query
+formula is read (a property to verify vs. a specification to synthesise
+against). The MRS pipeline is identical to `crs.crs`: fix a winner set W,
+compute each loser's punishing region, keep only punishing-secure edges, and
+search the restricted graph for a shortest accepted lasso (Algorithm 1).
+
+The theta_W Buchi route is shared with `crs` via
+`_solve_ltl_ltl_theta_candidate`; see `crs` for the construction and its
+justification.
+"""
+
 from utils import *
 from gltl2gpar import drawGPar,sequencer_rmg_single,sequencer_cgs_single
 from generatepun import compute_pun, compute_pun_gr1
@@ -10,6 +24,16 @@ from crs import _solve_ltl_ltl_theta_candidate, log_mrs_graph_counts
 
 def enash(modules, GPar, draw_flag, cgsFlag, pf, DPW_prop, alphabets, M,
           theta_nbw_builder=None, forced_winner_set=None):
+    r"""Decide E-Nash: does some Nash equilibrium outcome satisfy the query?
+
+    Same construction as `crs.crs` -- per winner set, punishing regions,
+    punishing-secure restriction, then an acceptance check on the restricted
+    graph. Under `-mrs` the check becomes a shortest-accepted-lasso search
+    (Algorithm 1 line 4) and the shortest witness across the winner sets
+    considered is reported.
+
+    Returns (PGSolver time in ms, max TTPG vertices, max TTPG edges).
+    """
     TTPG_vmax=0 #count the max number of vertices in TTPG/GPar sequentialisation
     TTPG_emax=0 #count the max number of edges in TTPG/GPar sequentialisation
     TTPG = Graph(directed=True) #init GPar sequentialisation

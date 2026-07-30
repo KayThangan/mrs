@@ -1,7 +1,42 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Fri Jul  7 13:53:08 2017
+r"""Command-line entry point and pipeline driver for EVE + Minimal Rational Synthesis.
 
+This module wires together the five stages described under "Implementation and
+Reproduction / Recreating MRS" in the paper's supplementary material:
+
+  1. Parse the SRML/RML model into a finite concurrent arena
+     (`parsrml` -> `arena2kripke` for RMGs, `srml2lts` for CGSs).
+  2. Syntactically classify the player goals and the queried specification as
+     LTL--LTL, GR(1)--LTL or GR(1)--GR(1) (`gr1.is_gr1`). This class is the
+     "Case" column of the paper's evaluation tables and it selects both the
+     product construction and the exact lasso procedure.
+  3. Build the temporal equilibrium product for theta_W
+     (`gltl2gpar.convertG`/`convertG_cgs` on the automata route, or
+     `gr1_native_solver.build_native_gr1_product` on the native GR(1) route).
+  4. Solve, per loser, that loser's own sequentialised unilateral-deviation
+     game and keep only punishing-secure transitions (`generatepun`, `utils`).
+  5. Search the restricted graph with the fragment-specific exact procedure
+     (`direct_lasso`, `pbls`, `pbls_opt`, `bruteforce_lasso_bfs`).
+
+Queries (Definition 1 in the paper): 'e' = E-Nash, 'a' = A-Nash,
+'n' = non-emptiness, 's' = Cooperative Rational Synthesis. Passing `-mrs`
+turns E-Nash and CRS from decision procedures into the MRS output problem
+(Definition 3): return a *shortest* equilibrium-outcome witness rather than
+an arbitrary one.
+
+Backend defaults follow the "Implementation" section's table of exact lasso
+procedures. With `-mrs` and no explicit backend flag:
+
+    LTL--LTL     -> direct shortest Buchi-lasso search      (`direct_lasso`)
+    GR(1)--LTL   -> native fair-lasso search, obligation masks (`direct_lasso`)
+    GR(1)--GR(1) -> RC2 OPT-MaxSAT                          (`pbls_opt`)
+
+`-p`, `-o` and `-b` override this and are also how the paper's baseline
+columns are produced; `-t`/`-m` only change automaton construction.
+
+Inter-module flags are passed through single-character files in the working
+directory (`mrs_flag`, `direct_lasso_flag`, ...) rather than globals, because
+the solver modules are imported by several different entry points.
 """
 
 from parsrml import *
@@ -34,6 +69,14 @@ from gr1_native_solver import (
 
 def print_performance(perfConstruction, perfParser, perfPGSolver, empCheck, GPar_v, GPar_e, TTPG_vmax, TTPG_emax,
                       q_flag):
+    r"""Print the per-phase timing and size breakdown used by the paper's tables.
+
+    The phases correspond to the columns of Table 2: parser, product-graph
+    construction, punishment (PGSolver) time, and the solve stage that
+    contains the restriction and the lasso search. `GPar_v`/`GPar_e` are the
+    Product Graph column; `TTPG_vmax`/`TTPG_emax` are the largest
+    sequentialised deviation game built for any single loser.
+    """
     problem = ["E-Nash", "A-Nash", "Membership", "Non-Emptiness", "CRS"]
     print('Parser Performance (milisecond)', perfParser)
     print('GPar Construction Performance (milisecond)', perfConstruction)
@@ -47,6 +90,13 @@ def print_performance(perfConstruction, perfParser, perfPGSolver, empCheck, GPar
 
 
 def printhelp():
+    r"""Usage text for the CLI, including the MRS flags.
+
+    The backend defaults documented here are the fragment-sensitive exact
+    procedures of the paper's "Implementation" section: direct Buchi search
+    for LTL--LTL, native fair-lasso search for GR(1)--LTL, and OPT-MaxSAT for
+    GR(1)--GR(1).
+    """
     print("usage: main.py [problem] [path/name of the file] [options]\n")
     print("List of problems:")
     print("a \t Solve A-Nash")
@@ -80,6 +130,27 @@ def printhelp():
 
 
 def main(argv):
+    r"""Run one query on one model: parse, classify, construct, restrict, search.
+
+    Stages, in the order they execute (see the module docstring for how they
+    map onto "Recreating MRS" in the supplementary material):
+
+      * flags -> single-character files, so that solver modules imported from
+        several entry points observe the same configuration;
+      * `yacc.parse` fills `modules` / `environment` / `propFormula`, and the
+        presence of an `environment` module decides CGS (LTS arena) vs RMG
+        (Kripke arena);
+      * `is_gr1` on each goal and on the query fixes the fragment case, which
+        selects `use_native_gr1` and, under `-mrs`, the default exact backend;
+      * the query automaton is built only where it is needed -- skipped
+        entirely for native GR(1) queries, and left nondeterministic (no
+        `nbw2dpw` call) whenever a direct Buchi backend will consume it;
+      * the arena is built before the query automaton so that the automaton's
+        explicit alphabet can be restricted to valuations that actually occur
+        in the arena rather than all 2^|AP| letters;
+      * the query is dispatched to `enash` / `anash` / `nonemptiness` / `crs`,
+        or to their `*_gr1_native` counterparts.
+    """
     args_list = list(sys.argv)
     file_name = args_list[2]
     prob = str(args_list[1])

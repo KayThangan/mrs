@@ -1,4 +1,17 @@
 # -*- coding: utf-8 -*-
+r"""Deterministic Streett word automaton and Streett game for a GR(1) formula.
+
+A GR(1) implication AND_a G F alpha_a -> AND_g G F beta_g is satisfied by a
+run iff it is accepted by a small deterministic Streett automaton whose pairs
+encode "either some assumption stops recurring, or every guarantee keeps
+recurring". `build_gr1_dsw` builds that automaton and
+`build_gr1_streett_game` products it with the arena.
+
+This is the construction that lets the GR(1) settings avoid LTL
+determinisation entirely: the monitor is polynomial in the formula, whereas
+the corresponding LTL route would be doubly exponential (compare Theorem 2
+with Theorems 3 and 4).
+"""
 
 from igraph import Graph
 from utils import alpha2wordset
@@ -6,6 +19,14 @@ from gr1 import parse_gr1, update_index
 
 
 def build_gr1_dsw(assumptions, guarantees, alphabets):
+    r"""Deterministic Streett automaton for a GR(1) formula.
+
+    States are (assumption index, guarantee index) pairs tracking how far
+    each side's recurrence conjuncts have progressed; the Streett pairs then
+    say "either the assumption index stops cycling, or the guarantee index
+    keeps cycling". The automaton is polynomial in the formula, which is what
+    lets the GR(1) settings avoid LTL determinisation altogether.
+    """
     m = len(assumptions)
     n = len(guarantees)
 
@@ -44,6 +65,7 @@ def build_gr1_dsw(assumptions, guarantees, alphabets):
 
 
 def _normalize_valuation(valuation):
+    r"""Project a valuation onto the alphabet, with the empty-letter convention."""
     if valuation is None:
         return []
     # updateLabM wraps labels as ("M-i", [ap...])
@@ -63,6 +85,7 @@ def _normalize_valuation(valuation):
 
 
 def _dsw_delta(dsw, q_idx, valuation, alphabets):
+    r"""Transition function of the deterministic Streett automaton."""
     atoms = _normalize_valuation(valuation)
     L_t = set(alphabets).intersection(set(atoms))
     if not L_t:
@@ -72,6 +95,12 @@ def _dsw_delta(dsw, q_idx, valuation, alphabets):
 
 
 def build_gr1_streett_game(arena, gr1_formula, alphabets):
+    r"""Product of an arena with a GR(1) formula's Streett automaton.
+
+    Returns the product game and its Streett pair (E, C). Used for the
+    verbose GR(1) diagnostics printed by `main` and as the shape the
+    punishment games in `gr1_game` follow.
+    """
     assumptions, guarantees = parse_gr1(gr1_formula)
     dsw, E_dsw, C_dsw = build_gr1_dsw(assumptions, guarantees, alphabets)
 

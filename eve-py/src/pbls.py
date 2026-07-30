@@ -1,3 +1,21 @@
+r"""PBLS -- SAT-based bounded lasso search under conjunctive parity acceptance.
+
+Selected with `-p`. The lasso length is bounded, the "does a lasso of length
+<= k exist" question is encoded into CNF, and the bound is increased until
+the encoding becomes satisfiable; the first satisfiable bound is the optimum.
+Acceptance is a conjunction of parity conditions, one per player dimension of
+`v["colour"]`, so this backend covers products whose acceptance is richer
+than a single Buchi condition.
+
+Admissible heuristics (`_precompute_heuristics`, `_h_loop`) supply lower
+bounds on how far an accepting loop can still be from a given state, which
+lets the search skip bounds that provably cannot be met before paying for a
+SAT call.
+
+The graph only needs `v["name"]` and `v["colour"]`; edge words are ignored,
+since lasso length depends on topology alone.
+"""
+
 # Parity-BMC with Loop Search (SAT/MaxSAT + admissible pruning)
 # Works on any igraph directed graph whose vertices carry:
 #   - v["name"]   (int, as in your code)
@@ -20,6 +38,7 @@ except Exception:
 
 
 def _even_palette(G: Graph, players):
+    r"""Even (accepting) priorities occurring per player dimension."""
     even_by_player = {}
     for pl in players:
         evens = set()
@@ -43,6 +62,7 @@ def _targets_by_priority(G: Graph, players):
 
 
 def _reverse_graph(G: Graph) -> Graph:
+    r"""Edge-reversed copy, used for backward distance computations."""
     R = G.copy()
     # replace edges with reversed edges
     E = [(e.target, e.source) for e in G.es]

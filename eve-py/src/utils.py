@@ -1,4 +1,40 @@
 # -*- coding: utf-8 -*-
+r"""Shared construction and search utilities for EVE and MRS.
+
+Grouped by role:
+
+  Products and acceptance
+    `graph_product`, `build_streett_prod`, `Streett_emptyness` build the
+    temporal equilibrium product H_W of the paper's "The MRS Problem"
+    section: product states pair an arena state with the memory recording
+    the objective automata, the GR(1) monitors and the punishment data.
+
+  Winner sets
+    `generate_set_W`, `get_l`, `fixed_or_enumerated_winner_sets` and
+    `parse_forced_winner_set` supply the candidate payoff vectors W. MRS
+    takes W as *input* (Definition 3), so the fixed-W path is the one used
+    for the paper's 70 fixed-winner-set experiments; the enumerated path
+    reproduces EVE's own policy of trying the largest coalition first.
+
+  Punishing-secure restriction  (Definition 2, Algorithm 1 line 3)
+    `compute_secure_edge_set_for_loser` decides the Sec_l condition and
+    `build_GPar_L_from_intersections` builds hat{H}_W by intersecting the
+    losers' punishing regions (vertices) with their secure edge sets.
+    `build_GPar_L` is the pre-MRS behaviour, which restricts vertices only.
+
+  Witness minimisation  (Algorithm 1 line 4)
+    `compute_min_lasso` dispatches to the enabled exact backend and
+    `lasso_edge_length` reports |u| + |v| in edges, the paper's length
+    convention.
+
+  Output
+    `printSynthSigmaDetails_crs`, `save_lasso_to_file` and
+    `write_strategy_certificate` emit the witness and the optional
+    machine-readable certificate. Per the supplementary material the
+    certificate carries the on-lasso actions plus available punishment data;
+    correctness of the outcome rests on acceptance in hat{H}_W and the
+    punishing-secure restriction, not on that payload.
+"""
 
 import itertools
 import copy
@@ -10,6 +46,7 @@ import warnings
 
 def jointGoal(modules):
     #    jointGoal=[]
+    r"""Conjunction of all players' goal formulas."""
     for m in modules:
         #        jointGoal = jointGoal.append(list)
         print("player " + str(m[1]) + " goal is " + str(m[5]))
@@ -18,6 +55,11 @@ def jointGoal(modules):
 
 
 def evalNBWedge(AP, word):
+    r"""Decide whether an automaton edge label holds under a valuation word.
+
+    Edge labels come from ltl2ba as boolean expressions over the alphabet;
+    this is what turns them into the explicit-word encoding the products use.
+    """
     for a in AP:
         if a[0] == '~':
             if a.strip('~') in word:
@@ -35,6 +77,13 @@ def alpha2wordset(alphabets):
     # Deduplicate first: parsed alphabet lists can repeat a proposition once
     # per occurrence in the formula, and enumerating combinations of the
     # duplicated list is exponentially larger than the actual word set.
+    r"""Enumerate the explicit alphabet 2^|AP| as a set of letters.
+
+    Callers that know which valuations can actually occur (the arena's
+    reachable labels) pass those instead, which is why several builders take
+    an optional `words` argument -- the full enumeration is exponential in
+    the number of atomic propositions.
+    """
     alphabets = sorted(set(alphabets))
     wordset = set()
     for n in range(len(alphabets) + 1):
@@ -44,6 +93,14 @@ def alpha2wordset(alphabets):
 
 
 def graph_product(GPar, DPW_prop, alphabets, cgsFlag):
+    r"""Product of the equilibrium product graph with the query's parity automaton.
+
+    Adds the query as one more acceptance dimension (named 'environment')
+    alongside the players' dimensions, so a play of the result is accepted iff
+    it realises the intended payoff vector *and* satisfies the query. This is
+    the classical EVE route; the theta_W route in `crs` replaces it with a
+    single Buchi condition.
+    """
     DPW_product = Graph(directed=True)
     S = set()
     colour_dict = dict()
@@ -231,6 +288,7 @@ def addMPPlayers_rmg(file_name, pf):
 
 
 def printGParDetails(GPar):
+    r"""Print vertices, colours and edges of a product graph (debugging)."""
     print("\n######## Vertex List ########")
     for v in GPar.vs():
         print(v)
@@ -249,6 +307,7 @@ def printGParDetails(GPar):
 
 
 def printSynthSigmaDetails(GPar):
+    r"""Print the synthesised strategy profile's product graph."""
     print("\n\n######## Vertex List ########")
     for v in GPar.vs():
         # print(v)
@@ -285,6 +344,7 @@ def printSynthSigmaDetails(GPar):
 
 
 def printArena(M, cgsFlag):
+    r"""Print the parsed arena, states and transitions."""
     print("\n\n######## Arena Vertex List ########")
     for v in M.vs():
         print(v.index, v['label'])
@@ -304,6 +364,7 @@ def printArena(M, cgsFlag):
 
 
 def num2name(w, modules):
+    r"""Map player indices to module names (used in all user-facing output)."""
     coal = []
     for i in w:
         coal.append(list((modules[i])[1])[0])
@@ -311,6 +372,7 @@ def num2name(w, modules):
 
 
 def check_draw_flag():
+    r"""Read the `-d` flag from its flag file."""
     with open("draw_flag", "r") as f:
         data = f.read()
         if data == "1":
@@ -320,6 +382,7 @@ def check_draw_flag():
 
 
 def check_verbose_flag():
+    r"""Read the `-v` flag from its flag file."""
     with open("verbose_flag", "r") as f:
         data = f.read()
         if data == "1":
@@ -329,6 +392,7 @@ def check_verbose_flag():
 
 
 def check_pbls_flag():
+    r"""Read the `-p` (SAT lasso) flag from its flag file."""
     try:
         with open("pbls_flag", "r") as f:
             return f.read().strip() == "1"
@@ -337,6 +401,7 @@ def check_pbls_flag():
 
 
 def check_optmaxsat_flag():
+    r"""Read the `-o` (OPT-MaxSAT lasso) flag from its flag file."""
     try:
         with open("optmaxsat_flag", "r") as f:
             return f.read().strip() == "1"
@@ -345,6 +410,7 @@ def check_optmaxsat_flag():
 
 
 def check_bruteforce_flag():
+    r"""Read the `-b` (brute-force lasso) flag from its flag file."""
     try:
         with open("bruteforce_flag", "r") as f:
             return f.read().strip() == "1"
@@ -353,6 +419,7 @@ def check_bruteforce_flag():
 
 
 def check_direct_lasso_flag():
+    r"""Read the direct-lasso backend flag from its flag file."""
     try:
         with open("direct_lasso_flag", "r") as f:
             return f.read().strip() == "1"
@@ -431,6 +498,14 @@ def parse_forced_winner_set(modules, raw=None):
 
 
 def fixed_or_enumerated_winner_sets(modules, descending=True, forced=None):
+    r"""Return the winner sets to try, and the fixed one if there is one.
+
+    MRS takes the winner set W as input (Definition 3), so `--winner-set`
+    yields a single candidate -- this is the mode used for the paper's 70
+    fixed-winner-set experiments. Without it the full lattice is enumerated
+    largest-first, reproducing EVE's policy of trying a Pareto-optimal
+    coalition first.
+    """
     forced = None if forced is None else tuple(forced)
     if forced is not None:
         return [forced], forced
@@ -488,6 +563,12 @@ def compute_min_lasso(g, players, max_total_len=None):
 
 
 def lasso_edge_length(res):
+    r"""Length of a lasso result in edges, i.e. |u| + |v| for u v^w.
+
+    This is the paper's length convention ("Lassos and acceptance"), and the
+    quantity minimised by MRS-Out and compared in the Lasso columns of the
+    evaluation tables. A lasso stored as k+1 vertices has k edges.
+    """
     try:
         lasso = res.get("lasso", None)
         if lasso is None:
@@ -597,6 +678,7 @@ def reduce_product_game_graph(g):
 
 
 def generate_set_W(modules):
+    r"""Enumerate every candidate winner set (subset of players)."""
     W = []
     for n in range(len(modules) + 1):
         for subset in itertools.combinations(list(range(0, len(modules))), n):
@@ -607,6 +689,7 @@ def generate_set_W(modules):
 
 
 def generate_set_modules(modules):
+    r"""Enumerate the corresponding subsets of module entries."""
     W = []
     for n in range(len(modules) + 1):
         for subset in itertools.combinations((modules), n):
@@ -617,12 +700,20 @@ def generate_set_modules(modules):
 
 
 def get_l(w, modules):
+    r"""Losers of a winner set: N \ W, as player indices."""
     N = list(range(0, len(modules)))
     l = [item for item in N if item not in w]
     return l
 
 
 def build_GPar_L(GPar, w, l, PUN_L):
+    r"""Restrict the product to a set of states (pre-MRS behaviour).
+
+    Keeps only vertices in the losers' punishing regions. Unlike
+    `build_GPar_L_from_intersections` it does not apply the secure-edge
+    condition of Definition 2, so it is enough to decide existence but not to
+    guarantee that every accepted lasso of the result is equilibrium-valid.
+    """
     GPar_L = copy.copy(GPar)
     to_del = []
     for v in GPar_L.vs:
@@ -635,6 +726,7 @@ def build_GPar_L(GPar, w, l, PUN_L):
 
 
 def _mrs_controlled_vars(module_entry):
+    r"""Variables controlled by one module, as a set of strings."""
     try:
         return set(str(x) for x in list(module_entry[2]))
     except Exception:
@@ -642,6 +734,13 @@ def _mrs_controlled_vars(module_entry):
 
 
 def _mrs_intermediate_coalition_key(label):
+    r"""Split an intermediate (deviation) vertex label into base state and
+    coalition action.
+
+    In the sequentialised game an intermediate vertex records the coalition's
+    committed joint action before the deviator replies; the secure-edge test
+    needs both halves to find the right vertex.
+    """
     base_idx = None
     coalition_part = None
     for x in label:
@@ -675,6 +774,7 @@ def _mrs_word_set(word):
 
 
 def _mrs_word_sort_key(word):
+    r"""Deterministic ordering key for edge words (stable output)."""
     ws = _mrs_word_set(word)
     return (len(ws), tuple(sorted(ws)))
 
@@ -728,6 +828,7 @@ def _mrs_base_state_from_vertex(v):
 
 
 def _mrs_jsonable(value):
+    r"""Convert graph attribute values into JSON-serialisable form."""
     if isinstance(value, dict):
         return {str(k): _mrs_jsonable(v) for k, v in value.items()}
     if isinstance(value, (set, frozenset)):
@@ -738,6 +839,7 @@ def _mrs_jsonable(value):
 
 
 def _mrs_freeze_state_key(value):
+    r"""Hashable key for a product state label."""
     if isinstance(value, dict):
         return ("dict", tuple(sorted((str(k), _mrs_freeze_state_key(v)) for k, v in value.items())))
     if isinstance(value, (set, frozenset)):
@@ -748,6 +850,7 @@ def _mrs_freeze_state_key(value):
 
 
 def _mrs_goal_state_from_vertex(v, goal_name):
+    r"""Extract one player's goal-automaton state from a vertex label."""
     try:
         if "gr1_state" not in v.attributes():
             return None
@@ -762,6 +865,7 @@ def _mrs_goal_state_from_vertex(v, goal_name):
 
 
 def _mrs_coalition_action_entry(coal_key, player_names, controlled_vars, loser_name):
+    r"""Render one coalition action for the strategy certificate."""
     coal_set = set(str(x) for x in (coal_key or set()) if str(x) != "")
     per_player = {}
     for pl_name in player_names:
@@ -772,6 +876,7 @@ def _mrs_coalition_action_entry(coal_key, player_names, controlled_vars, loser_n
 
 
 def _mrs_lookup_named_item(container, key):
+    r"""Look up an item in an igraph-attribute container by name."""
     try:
         getter = getattr(container, "get", None)
         if callable(getter):
@@ -910,6 +1015,13 @@ This function check Street automaton emptiness
 
 
 def Streett_emptyness(GPar_L, s_Alpha, modules):
+    r"""Emptiness of a Streett product: is there a play realising the payoff?
+
+    Returns the accepting sub-structure together with the strategy-profile
+    graph `*_sigma`. A non-empty result means the candidate winner set is
+    realisable on the given (already restricted) graph; the returned sigma
+    graph is what the lasso backends then search.
+    """
     S = copy.copy(GPar_L)
     # print(modules)
     # for v in S.vs:
@@ -1032,6 +1144,7 @@ def Streett_emptyness(GPar_L, s_Alpha, modules):
 
 
 def get_max_colour(GPar):
+    r"""Largest priority occurring in the product graph."""
     vcolour_max = 0
     for v in GPar.vs:
         if max(v['colour'].values()) > vcolour_max:
@@ -1041,6 +1154,7 @@ def get_max_colour(GPar):
 
 
 def idxlist2namelist(G, idxlist):
+    r"""Map vertex indices to vertex names."""
     namelist = []
     for v in idxlist:
         namelist.append(G.vs[v]['name'])
@@ -1048,15 +1162,18 @@ def idxlist2namelist(G, idxlist):
 
 
 def name2idx(G, name):
+    r"""Map a vertex name to its index."""
     for v in G.vs.select(name=name):
         return v.index
 
 
 def label2idx(G, label):
+    r"""Map a vertex label to its index."""
     return G.vs.find(label=label).index
 
 
 def namelist2idxlist(G, namelist):
+    r"""Map vertex names to indices."""
     idxlist = []
     for name in namelist:
         idxlist.append(name2idx(G, name))
@@ -1064,6 +1181,7 @@ def namelist2idxlist(G, namelist):
 
 
 def drawTTPG_kk(TTPG):
+    r"""Draw a sequentialised deviation game (Kamada-Kawai layout)."""
     layout = TTPG.layout('kk')
     #    mc = get_max_prior(TTPG)+1
     #    r = 3*(float(TTPG.vcount())/mc)
@@ -1089,6 +1207,7 @@ def drawTTPG_kk(TTPG):
 
 
 def replace_symbols(string):
+    r"""Rewrite internal LTL syntax into the readable form used in output."""
     old = ['&&', '||', '[]', '<>']
     new = ['and', 'or', 'G', 'F']
     for i, j in enumerate(old):  ## replace symbols into 'normal' ones
@@ -1100,6 +1219,7 @@ def replace_symbols(string):
 
 
 def pl_name2index(pl_name, modules):
+    r"""Map a module name back to its player index."""
     for i, dict_ in enumerate(modules):
         if pl_name in dict_[1]:
             # print(f"The index of {pl_name} is {i}")
@@ -1843,6 +1963,11 @@ def get_scc_dist(g, c):
 
 
 def printSynthSigmaDetails_crs(g, lasso, lasso_display=None, length_lasso=None):
+    r"""Print the witness lasso: prefix, loop, and the joint action on each edge.
+
+    This is the human-readable form of the ultimately periodic outcome
+    pi = u v^w that MRS returns.
+    """
     print("\n######## Vertex List ########\n")
     vertex_seq = lasso_display if lasso_display is not None else lasso
     for v in vertex_seq:
@@ -1889,6 +2014,7 @@ def printSynthSigmaDetails_crs(g, lasso, lasso_display=None, length_lasso=None):
 
 def save_lasso_to_file(g, lasso, lasso_display=None):
     # Open the file in write mode
+    r"""Persist the witness lasso for the explanation and plotting tools."""
     with open('arg/eve.txt', 'w') as f:
         f.write("\n\n######## Vertex List ########\n")
         vertex_seq = lasso_display if lasso_display is not None else lasso

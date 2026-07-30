@@ -1,4 +1,15 @@
 # -*- coding: utf-8 -*-
+r"""Safra--Piterman determinisation: nondeterministic Buchi -> deterministic parity.
+
+`nbw2dpw` implements the Piterman (2006) construction over Safra-style trees,
+with `sTree2key` mapping a tree to a canonical key so equal trees share a DPW
+state.
+
+This is the expensive step of the LTL--LTL route, and the reason MRS-Out is
+2EXPTIME-complete there (Theorem 2). Both GR(1) settings avoid this module
+entirely for the player goals; GR(1)--LTL avoids it for the query too when a
+direct Buchi backend is in use, since that backend never determinises.
+"""
 
 from igraph import *
 import copy
@@ -9,6 +20,7 @@ This function converts Safra(-Piterman) Tree to its (unique) key
 to be added to DPW in Safra-Piterman
 '''
 def sTree2key(T,e,f):
+    r"""Canonical key of a Safra tree, so equal trees share a DPW state."""
     sTreekey = []
     for node in T.vs:
         sTreekey.append(node.index)
@@ -204,6 +216,13 @@ This function implements Safra-Piterman tree construction
 #    return sTree,e,f
 
 def buildsafratree(T,word,NBW,e,f):
+    r"""One step of the Safra--Piterman construction on a tree.
+
+    Branch, split by the Buchi accepting set, remove empty nodes, and merge
+    siblings, recording which node was 'green' (all its children died) so the
+    parity priority can be read off. This is where the doubly exponential
+    blow-up of the LTL--LTL route comes from (Theorem 2).
+    """
     sTree = T.copy()
     green_nodes = []
     removed_nodes = []
@@ -315,6 +334,7 @@ def buildsafratree(T,word,NBW,e,f):
 Implements conversion of e,f to parity acceptance conditions
 '''
 def vertex2colour(e,f):
+    r"""Parity priority of a DPW state from its Safra tree's (e, f) marks."""
     if f==1 and e>1:
         return 0
     elif e>1 and f>=e:
@@ -331,6 +351,13 @@ Paper: From Nondeterministic Buchi and Streett Automata to Deterministic Parity 
 Section 3.2. From NBW to DPW
 '''
 def nbw2dpw(NBW,alphabets):
+    r"""Determinise a nondeterministic Buchi automaton into a parity automaton.
+
+    Piterman's (2006) improvement of Safra's construction. Only the LTL--LTL
+    route and the non-direct query paths use it; both GR(1) settings avoid it
+    for the player goals, and GR(1)--LTL avoids it for the query as well
+    whenever a direct Buchi backend consumes the automaton.
+    """
     DPW = Graph(directed=True)
 #    '''set of names'''
 #    M_set=set()
@@ -395,6 +422,7 @@ def nbw2dpw(NBW,alphabets):
         
         
 def drawdpw(DPW):
+    r"""Draw a deterministic parity automaton."""
     layout = DPW.layout('kamada_kawai')
     DPW.es['label']=[word for word in DPW.es["word"]]
     DPW.vs['label']=[('q'+str(v.index),v['colour']) for v in DPW.vs]

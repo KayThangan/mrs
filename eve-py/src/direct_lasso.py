@@ -1,10 +1,46 @@
 # -*- coding: utf-8 -*-
+r"""Exact shortest-lasso search on an explicit graph -- line 4 of Algorithm 1.
+
+This is the search half of MRS for the two settings where acceptance can be
+kept simple. Length is measured in edges, |u| + |v| for a lasso u v^w, which
+is the convention fixed in the paper's "Lassos and acceptance" paragraph.
+
+  `shortest_fair_lasso(G, visit_sets, avoid_states)`
+      Shortest lasso whose *loop* meets every set in `visit_sets` and avoids
+      every state in `avoid_states`. With a single visit set this is the
+      shortest accepting Buchi lasso used for LTL--LTL, computable in
+      polynomial time (Ehlers 2010). With several visit sets it is the
+      fair-lasso search with obligation masks used for GR(1)--LTL: any
+      accepting loop is strongly connected, so it lies inside one SCC of the
+      allowed subgraph, and within an SCC the obligations are tracked as a
+      bitmask during a BFS over (state, mask) pairs.
+
+      Only the loop is constrained; the finite prefix may pass through avoid
+      states, because acceptance only concerns what happens infinitely often.
+
+  `shortest_parity_lasso(G, parity_dim)`
+      The same search driven by one parity dimension, enumerating each even
+      priority p as "visit p, avoid anything smaller".
+
+The multi-obligation case is the one the paper notes is NP-hard for richer
+fairness-style acceptance, which is why the searches here are kept to a
+single Buchi condition or to a bounded enumeration over obligation masks
+rather than a general generalised-Buchi emptiness call.
+
+Practical shape of the search: an incumbent length bound is threaded through
+(`max_total_len`), a greedy covering loop supplies an initial upper bound,
+and roots are scanned in two passes (shallow then deep) because MRS witnesses
+are typically short -- the shallow pass usually pins the optimum before any
+root pays for a deep masked BFS. All of these prune; none of them changes the
+optimum returned.
+"""
 
 from collections import deque
 import math
 
 
 def _ensure_names(G):
+    r"""Give every vertex a name equal to its index, if not already named."""
     if G.vcount() == 0:
         return
     if "name" not in G.vs.attributes():
@@ -22,6 +58,7 @@ def _adjacency(G):
 
 
 def _bfs_prefix(G, init=0, allowed=None, out=None):
+    r"""BFS distances and predecessors from the initial state."""
     n = G.vcount()
     dist = [math.inf] * n
     pred = [None] * n
@@ -92,6 +129,7 @@ def _bfs_dists(out, sources, allowed):
 
 
 def _path_from_pred(pred, v):
+    r"""Reconstruct a path from a predecessor array."""
     path = []
     while v is not None:
         path.append(v)
@@ -101,6 +139,12 @@ def _path_from_pred(pred, v):
 
 
 def _hit_masks(G, visit_sets):
+    r"""Per-vertex bitmask of which visit obligations it discharges.
+
+    The masked BFS in `_mask_bfs_from_root` searches over (state, mask) pairs
+    rather than plain states, which is how several recurrence obligations are
+    covered by one loop.
+    """
     masks = [0] * G.vcount()
     for bit, visit in enumerate(visit_sets):
         b = 1 << bit
@@ -165,6 +209,7 @@ def _allowed_sccs(out, allowed):
 
 
 def _bfs_within(out, members, src):
+    r"""BFS inside a component from one source."""
     dist = {src: 0}
     q = deque([src])
     while q:
@@ -214,6 +259,12 @@ def _greedy_cover_loop_bound(out, members, bit_sets, root):
 
 
 def _decode_result(G, prefix_vertices, cycle_vertices, used):
+    r"""Package a prefix and a cycle as the standard lasso result dict.
+
+    Keys `lasso`, `prefix_names`, `cycle_names`, `prefix_len`, `loop_len` and
+    `used` are the shared contract of all lasso backends; `lasso_edge_length`
+    reads the edge count |u| + |v| out of it.
+    """
     _ensure_names(G)
     prefix_names = [G.vs[v]["name"] for v in prefix_vertices]
     cycle_names = [G.vs[v]["name"] for v in cycle_vertices]
