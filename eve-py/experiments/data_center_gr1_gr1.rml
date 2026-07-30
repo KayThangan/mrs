@@ -1,0 +1,86 @@
+-- ============================================================================
+--  EXPERIMENT : data-centre (3 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Three maintenance decisions are evaluated together. All three servers
+--     choosing maintenance yields `healthy`, a nonempty proper subset yields
+--     `degraded`, and none yields `overload`.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): healthy,
+--     degraded, overload, tick.
+--     The environment is memoryless in the state variables healthy / degraded
+--     / overload plus a permanently true `tick`; the next state is a pure
+--     function of the joint action.
+--
+--  PLAYERS AND GOALS
+--    server1 (controls m1)
+--       goal: (G F m1) -> (G F healthy)
+--    server2 (controls m2)
+--       goal: (G F m2) -> (G F healthy)
+--    server3 (controls m3)
+--       goal: (G F m3) -> (G F healthy)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F tick) -> (G F healthy)
+--
+--     The query is the GR(1) implication (G F tick) -> (G F healthy).
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Simultaneous coalition formation: only the unanimous joint action is
+--     good, so the witness loop must contain a fully synchronised step. It is
+--     a small, fully native GR(1)-GR(1) row.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module server1 controls m1
+  init
+  :: true ~> m1' := true;
+  :: true ~> m1' := false;
+  update
+  :: true ~> m1' := true;
+  :: true ~> m1' := false;
+  goal
+  :: (G F m1) -> (G F healthy);
+
+module server2 controls m2
+  init
+  :: true ~> m2' := true;
+  :: true ~> m2' := false;
+  update
+  :: true ~> m2' := true;
+  :: true ~> m2' := false;
+  goal
+  :: (G F m2) -> (G F healthy);
+
+module server3 controls m3
+  init
+  :: true ~> m3' := true;
+  :: true ~> m3' := false;
+  update
+  :: true ~> m3' := true;
+  :: true ~> m3' := false;
+  goal
+  :: (G F m3) -> (G F healthy);
+
+module environment controls healthy,degraded,overload,tick
+  init
+  :: true ~> healthy' := true, degraded' := false, overload' := false, tick' := true;
+  update
+  :: (m1 and m2 and m3) ~> healthy' := true,  degraded' := false, overload' := false, tick' := true;
+  :: (m1 or m2 or m3) and !(m1 and m2 and m3) ~> healthy' := false, degraded' := true,  overload' := false, tick' := true;
+  :: !(m1 or m2 or m3) ~> healthy' := false, degraded' := false, overload' := true,  tick' := true;
+
+property
+  :: (G F tick) -> (G F healthy);

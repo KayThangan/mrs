@@ -1,0 +1,104 @@
+-- ============================================================================
+--  EXPERIMENT : drone-delivery (4 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Four drone requests directly select delivery zones, with no preparation
+--     phase.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     zone1, zone2, zone3, zone4.
+--     Direct-service template. The environment sits in `idle`. When exactly
+--     one player raises its request bit, the arena moves to that player's
+--     service state for one step and then returns to `idle`. Simultaneous or
+--     empty requests leave the arena idle, so the players must take turns to
+--     be served.
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F zone1)
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F zone2)
+--    p3 (controls a3)
+--       goal: (G F a3) -> (G F zone3)
+--    p4 (controls a4)
+--       goal: (G F a4) -> (G F zone4)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F ((zone1 or zone2 or zone3 or zone4) and X idle)
+--
+--     The query is the next-idle LTL pattern recording a completed delivery
+--     cycle.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The unstaged four-agent allocator: read against data-center (4) it
+--     isolates exactly what the preparation states cost.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F zone1);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F zone2);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F zone3);
+
+module p4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: (G F a4) -> (G F zone4);
+
+module environment controls idle, zone1, zone2, zone3, zone4
+ init
+ :: true ~> idle' := true, zone1' := false, zone2' := false, zone3' := false, zone4' := false;
+ update
+   :: idle and a1 and !a2 and !a3 and !a4 ~> idle' := false, zone1' := true, zone2' := false, zone3' := false, zone4' := false;
+   :: idle and a2 and !a1 and !a3 and !a4 ~> idle' := false, zone2' := true, zone1' := false, zone3' := false, zone4' := false;
+   :: idle and a3 and !a1 and !a2 and !a4 ~> idle' := false, zone3' := true, zone1' := false, zone2' := false, zone4' := false;
+   :: idle and a4 and !a1 and !a2 and !a3 ~> idle' := false, zone4' := true, zone1' := false, zone2' := false, zone3' := false;
+   :: idle and !( (a1 and !a2 and !a3 and !a4) or (a2 and !a1 and !a3 and !a4) or (a3 and !a1 and !a2 and !a4) or (a4 and !a1 and !a2 and !a3) ) ~> idle' := true, zone1' := false, zone2' := false, zone3' := false, zone4' := false;
+   :: zone1 ~> idle' := true, zone1' := false, zone2' := false, zone3' := false, zone4' := false;
+   :: zone2 ~> idle' := true, zone1' := false, zone2' := false, zone3' := false, zone4' := false;
+   :: zone3 ~> idle' := true, zone1' := false, zone2' := false, zone3' := false, zone4' := false;
+   :: zone4 ~> idle' := true, zone1' := false, zone2' := false, zone3' := false, zone4' := false;
+
+property
+ :: G F ((zone1 or zone2 or zone3 or zone4) and X idle);

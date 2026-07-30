@@ -1,0 +1,109 @@
+-- ============================================================================
+--  EXPERIMENT : gifford4 (4 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     4 replica managers RM1..RM4 each control one vote bit v_i while the
+--     environment cycles through service positions s1..s4 and the reset
+--     position s0. At the early position the vote profile decides whether the
+--     arena resets at once or is pushed on to the next position.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): s1, s2, s3,
+--     s4, s0.
+--     Weighted-voting cycle in the style of Gifford quorum consensus. The
+--     environment walks a chain of service positions s1, s2, ... and returns
+--     to the reset position s0. At the early position the quorum of `v` votes
+--     decides whether the arena resets immediately or is forced on to the next
+--     position, so a strict majority of the replica managers controls the
+--     cycle.
+--
+--  PLAYERS AND GOALS
+--    RM1 (controls v1)
+--       goal: (G F (s1 and X s0))
+--    RM2 (controls v2)
+--       goal: (G F (s2 and X s0))
+--    RM3 (controls v3)
+--       goal: (G F (s3 and X s0))
+--    RM4 (controls v4)
+--       goal: (G F (s4 and X s0))
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F (s1 and X s0))
+--
+--     The query is RM1's own recurrence: position s1 must be visited
+--     infinitely often and immediately followed by the reset s0. Every player
+--     has the analogous goal for its own position, so the query singles out
+--     one member of a symmetric coalition.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     gifford2..gifford8 grow the number of voters and service positions
+--     together, so both the joint-action space and the number of competing
+--     recurrence obligations grow. This is the family where the exhaustive
+--     enumeration baseline first hits the timeout while MRS still returns a
+--     witness.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+module RM1 controls v1
+init
+:: true ~> v1':= false;
+update
+:: s1 ~> v1':= true;
+:: !s1 ~> v1':= true;
+:: !s1 ~> v1':= false;
+goal
+:: (G F (s1 and X s0));
+
+module RM2 controls v2
+init
+:: true ~> v2':= false;
+update
+:: s2 ~> v2':= true;
+:: !s2 ~> v2':= true;
+:: !s2 ~> v2':= false;
+goal
+:: (G F (s2 and X s0));
+
+module RM3 controls v3
+init
+:: true ~> v3':= false;
+update
+:: s3 ~> v3':= true;
+:: !s3 ~> v3':= true;
+:: !s3 ~> v3':= false;
+goal
+:: (G F (s3 and X s0));
+
+module RM4 controls v4
+init
+:: true ~> v4':= false;
+update
+:: s4 ~> v4':= true;
+:: !s4 ~> v4':= true;
+:: !s4 ~> v4':= false;
+goal
+:: (G F (s4 and X s0));
+
+module environment controls s1,s2,s3,s4,s0
+init
+:: true ~> s1':=false,s2':=false,s3':=false,s4':=false,s0':=true;
+update
+:: s0 ~> s1':=true,s2':=false,s3':=false,s4':=false,s0':=false;
+:: ( s1 or s2 or s3) and (( v1 and v2 and v3) or ( v1 and v2 and v4) or ( v1 and v3 and v4) or ( v2 and v3 and v4 )) ~> s1':=false,s2':=false,s3':=false,s4':=false,s0':=true;
+:: s1 and !(( v1 and v2 and v3) or ( v1 and v2 and v4) or ( v1 and v3 and v4) or ( v2 and v3 and v4)) ~> s1':=false,s2':=true,s3':=false,s4':=false,s0':=false;
+:: s2 and !(( v1 and v2 and v3) or ( v1 and v2 and v4) or ( v1 and v3 and v4) or ( v2 and v3 and v4)) ~> s1':=false,s2':=false,s3':=true,s4':=false,s0':=false;
+:: s3 and !(( v1 and v2 and v3) or ( v1 and v2 and v4) or ( v1 and v3 and v4) or ( v2 and v3 and v4)) ~> s1':=false,s2':=false,s3':=false,s4':=true,s0':=false;
+:: s4~> s1':=false,s2':=false,s3':=false,s4':=false,s0':=true;
+
+property
+:: (G F (s1 and X s0));

@@ -1,0 +1,94 @@
+-- ============================================================================
+--  EXPERIMENT : ring-based (4 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--  SOURCE     :
+--     The ring-based mutual-exclusion example of Gutierrez, Harrenstein &
+--     Wooldridge (2017), 'Reasoning about equilibria in game-like concurrent
+--     systems', Annals of Pure and Applied Logic 168(2).
+--
+--  SCENARIO
+--     Four neighbouring two-bit modules pass token-like control around a ring:
+--     module i may advance only when its predecessor's hand-off bit y is set.
+--     Each player wants its own local bit x_i to be false recurrently, i.e.
+--     not to be stuck holding the token.
+--
+--  ARENA
+--     Ring hand-off. Each two-bit module may hold, advance on its
+--     predecessor's hand-off bit, or reset. Control therefore circulates
+--     around the ring, and a player can only progress when the neighbour it
+--     depends on has released.
+--
+--  PLAYERS AND GOALS
+--    m0 (controls x0, y0)
+--       goal: (G F !(x0))
+--    m1 (controls x1, y1)
+--       goal: (G F !(x1))
+--    m2 (controls x2, y2)
+--       goal: (G F !(x2))
+--    m3 (controls x3, y3)
+--       goal: (G F !(x3))
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F x1
+--
+--     The query is `G F x1`: process 1 recurrently enters its local section.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     A mutual-exclusion protocol with genuinely local dependencies. The query
+--     names a single process, so the other three are losers and the witness
+--     must keep all of them punishable while the token keeps circulating.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module m0 controls x0,y0
+init
+:: true ~> x0' := false, y0':= false;
+update
+:: y3 or x0 ~> x0' := true, y0':= y0;
+:: y3 or x0 ~> x0' := false, y0':= true;
+:: y0 ~> x0' := x0, y0':= false;
+goal
+:: (G F !(x0));
+
+module m1 controls x1,y1
+init
+:: true ~> x1' := false, y1':= false;
+update
+:: y0 or x1 ~> x1' := true, y1':= y1;
+:: y0 or x1 ~> x1' := false, y1':= true;
+:: y1 ~> x1' := x1, y1':= false;
+goal
+:: (G F !(x1));
+
+module m2 controls x2,y2
+init
+:: true ~> x2' := false, y2':= false;
+update
+:: y1 or x2 ~> x2' := true, y2':= y2;
+:: y1 or x2 ~> x2' := false, y2':= true;
+:: y2 ~> x2' := x2, y2':= false;
+goal
+:: (G F !(x2));
+
+module m3 controls x3,y3
+init
+:: true ~> x3' := false, y3':= true;
+update
+:: y2 or x3 ~> x3' := true, y3':= y3;
+:: y2 or x3 ~> x3' := false, y3':= true;
+:: y3 ~> x3' := x3, y3':= false;
+goal
+:: (G F !(x3));
+
+property
+:: G F x1;

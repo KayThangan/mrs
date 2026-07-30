@@ -1,0 +1,226 @@
+-- ============================================================================
+--  SCALING SUITE : client-server dispatch centre, AGENT-COUNT scaling
+--  DIRECTORY     : eve-py/experiments/client_server_scaling/
+--  INSTANCE      : n = 10 agents (index in the file name = agent count)
+--  CASE          : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  PLOTTED IN    : paper Figure 5, top-right panel (CGS client-server, runtime vs number of agents)
+--  FORMALISM     : SRML / RML reactive-module game, read by eve-py
+--
+--  WHAT THE SUITE VARIES
+--     One request player is added at every step, together with its service
+--     state and its absorbing state. The formula shape is fixed: each new
+--     player contributes one goal of the same form and the query grows only by
+--     the disjunct for the new states. Everything that changes is arena size
+--     and joint-action width -- the concurrent arena is exponential in the
+--     number of players, so this is the axis on which every method eventually
+--     times out.
+--
+--  ARENA
+--     Client-server (Dispatch Centre) generalised to n request players. The
+--     environment has 2n+1 states: the idle state s0, one service state s_i
+--     per player, and one absorbing indefinite-service state s_(n+i) per
+--     player. From idle, a player is served when its request bit differs from
+--     its ring successor's; a player that repeats such a request while in its
+--     own service state drives the arena into that player's absorbing state,
+--     from which no other player is ever served again.
+--     State variables of module `environment` (the system player): s0, s1, s2,
+--     s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18,
+--     s19, s20.
+--
+--  PLAYERS AND GOALS IN THIS INSTANCE
+--    p1 (controls a1)
+--       goal: true -> (G F (s1 or s11))
+--    p2 (controls a2)
+--       goal: true -> (G F (s2 or s12))
+--    p3 (controls a3)
+--       goal: true -> (G F (s3 or s13))
+--    p4 (controls a4)
+--       goal: true -> (G F (s4 or s14))
+--    p5 (controls a5)
+--       goal: true -> (G F (s5 or s15))
+--    p6 (controls a6)
+--       goal: true -> (G F (s6 or s16))
+--    p7 (controls a7)
+--       goal: true -> (G F (s7 or s17))
+--    p8 (controls a8)
+--       goal: true -> (G F (s8 or s18))
+--    p9 (controls a9)
+--       goal: true -> (G F (s9 or s19))
+--    p10 (controls a10)
+--       goal: true -> (G F (s10 or s20))
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     ! G s0
+--
+--  HOW TO READ THIS POINT
+--     Compare the same index across the three case labels to separate fragment
+--     cost from agent-count cost, and compare EVE against MRS at the same
+--     index to see where witness minimisation postpones or brings forward the
+--     30 minute cutoff.
+--
+--     For each instance EVE's standard (non-optimising) CRS route and MRS are
+--     run on the same EVE-selected winner set; MRS additionally restricts the
+--     equilibrium product to its punishing-secure subgraph and returns a
+--     shortest accepted lasso. One point on the plotted curve corresponds to
+--     this file.
+-- ============================================================================
+
+
+  module p1 controls a1
+   init
+   :: true ~> a1' := true;
+   :: true ~> a1' := false;
+   update
+   :: true ~> a1' := true;
+   :: true ~> a1' := false;
+   goal
+   :: true -> (G F (s1 or s11));
+
+  module p2 controls a2
+   init
+   :: true ~> a2' := true;
+   :: true ~> a2' := false;
+   update
+   :: true ~> a2' := true;
+   :: true ~> a2' := false;
+   goal
+   :: true -> (G F (s2 or s12));
+
+  module p3 controls a3
+   init
+   :: true ~> a3' := true;
+   :: true ~> a3' := false;
+   update
+   :: true ~> a3' := true;
+   :: true ~> a3' := false;
+   goal
+   :: true -> (G F (s3 or s13));
+
+  module p4 controls a4
+   init
+   :: true ~> a4' := true;
+   :: true ~> a4' := false;
+   update
+   :: true ~> a4' := true;
+   :: true ~> a4' := false;
+   goal
+   :: true -> (G F (s4 or s14));
+
+  module p5 controls a5
+   init
+   :: true ~> a5' := true;
+   :: true ~> a5' := false;
+   update
+   :: true ~> a5' := true;
+   :: true ~> a5' := false;
+   goal
+   :: true -> (G F (s5 or s15));
+
+  module p6 controls a6
+   init
+   :: true ~> a6' := true;
+   :: true ~> a6' := false;
+   update
+   :: true ~> a6' := true;
+   :: true ~> a6' := false;
+   goal
+   :: true -> (G F (s6 or s16));
+
+  module p7 controls a7
+   init
+   :: true ~> a7' := true;
+   :: true ~> a7' := false;
+   update
+   :: true ~> a7' := true;
+   :: true ~> a7' := false;
+   goal
+   :: true -> (G F (s7 or s17));
+
+  module p8 controls a8
+   init
+   :: true ~> a8' := true;
+   :: true ~> a8' := false;
+   update
+   :: true ~> a8' := true;
+   :: true ~> a8' := false;
+   goal
+   :: true -> (G F (s8 or s18));
+
+  module p9 controls a9
+   init
+   :: true ~> a9' := true;
+   :: true ~> a9' := false;
+   update
+   :: true ~> a9' := true;
+   :: true ~> a9' := false;
+   goal
+   :: true -> (G F (s9 or s19));
+
+  module p10 controls a10
+   init
+   :: true ~> a10' := true;
+   :: true ~> a10' := false;
+   update
+   :: true ~> a10' := true;
+   :: true ~> a10' := false;
+   goal
+   :: true -> (G F (s10 or s20));
+
+  module environment controls s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20
+   init
+   :: true ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   update
+   :: s0 and (a1 <-> a2) and (a2 <-> a3) and (a3 <-> a4) and (a4 <-> a5) and (a5 <-> a6) and (a6 <-> a7) and (a7 <-> a8) and (a8 <-> a9) and (a9 <-> a10) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a1 and !a2) ~> s0' := false, s1' := true, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a2 and !a3) ~> s0' := false, s1' := false, s2' := true, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a3 and !a4) ~> s0' := false, s1' := false, s2' := false, s3' := true, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a4 and !a5) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := true, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a5 and !a6) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := true, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a6 and !a7) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := true, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a7 and !a8) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := true, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a8 and !a9) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := true, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a9 and !a10) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := true, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s0 and (a10 and !a1) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := true, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s1 and (a1 <-> a2) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s1 and (!a1 and a2) ~> s0' := false, s1' := false, s2' := true, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s1 and (a1 and !a2) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := true, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s2 and (a2 <-> a3) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s2 and (!a2 and a3) ~> s0' := false, s1' := false, s2' := false, s3' := true, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s2 and (a2 and !a3) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := true, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s3 and (a3 <-> a4) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s3 and (!a3 and a4) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := true, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s3 and (a3 and !a4) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := true, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s4 and (a4 <-> a5) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s4 and (!a4 and a5) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := true, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s4 and (a4 and !a5) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := true, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s5 and (a5 <-> a6) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s5 and (!a5 and a6) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := true, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s5 and (a5 and !a6) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := true, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s6 and (a6 <-> a7) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s6 and (!a6 and a7) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := true, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s6 and (a6 and !a7) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := true, s18' := false, s19' := false, s20' := false;
+   :: s7 and (a7 <-> a8) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s7 and (!a7 and a8) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := true, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s7 and (a7 and !a8) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := true, s19' := false, s20' := false;
+   :: s8 and (a8 <-> a9) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s8 and (!a8 and a9) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := true, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s8 and (a8 and !a9) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := true, s20' := false;
+   :: s9 and (a9 <-> a10) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s9 and (!a9 and a10) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := true, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s9 and (a9 and !a10) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := true;
+   :: s10 and (a10 <-> a1) ~> s0' := true, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s10 and (!a10 and a1) ~> s0' := false, s1' := true, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s10 and (a10 and !a1) ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := true, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s11 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := true, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s12 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := true, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s13 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := true, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s14 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := true, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s15 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := true, s16' := false, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s16 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := true, s17' := false, s18' := false, s19' := false, s20' := false;
+   :: s17 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := true, s18' := false, s19' := false, s20' := false;
+   :: s18 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := true, s19' := false, s20' := false;
+   :: s19 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := true, s20' := false;
+   :: s20 ~> s0' := false, s1' := false, s2' := false, s3' := false, s4' := false, s5' := false, s6' := false, s7' := false, s8' := false, s9' := false, s10' := false, s11' := false, s12' := false, s13' := false, s14' := false, s15' := false, s16' := false, s17' := false, s18' := false, s19' := false, s20' := true;
+
+   property
+   :: ! G s0;

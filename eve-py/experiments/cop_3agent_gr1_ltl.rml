@@ -1,0 +1,88 @@
+-- ============================================================================
+--  EXPERIMENT : cop-3agent-gr1-ltl (3 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     The capture chain lengthened by one strategic participant: a scout, a
+--     containment agent and a capture agent move the arena successively
+--     through s0 -> s1 -> s2 -> s3.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): s0, s1, s2,
+--     s3, req.
+--     The environment holds s0..s3 plus the permanently true `req` antecedent;
+--     each stage advances only on its own agent's action.
+--
+--  PLAYERS AND GOALS
+--    cop1 (controls a1)
+--       goal: (G F a1) -> (G F s1)
+--    cop2 (controls a2)
+--       goal: (G F a2) -> (G F s2)
+--    cop3 (controls a3)
+--       goal: (G F a3) -> (G F s3)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     F s3
+--
+--     The query is `F s3`: the full chain eventually completes.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Paired with cop_2agent_gr1_ltl.rml it isolates the effect of one extra
+--     sequential dependency on the length of a shortest reachability witness.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module cop1 controls a1
+  init
+  :: true ~> a1' := true;
+  :: true ~> a1' := false;
+  update
+  :: true ~> a1' := true;
+  :: true ~> a1' := false;
+  goal
+  :: (G F a1) -> (G F s1);
+
+module cop2 controls a2
+  init
+  :: true ~> a2' := true;
+  :: true ~> a2' := false;
+  update
+  :: true ~> a2' := true;
+  :: true ~> a2' := false;
+  goal
+  :: (G F a2) -> (G F s2);
+
+module cop3 controls a3
+  init
+  :: true ~> a3' := true;
+  :: true ~> a3' := false;
+  update
+  :: true ~> a3' := true;
+  :: true ~> a3' := false;
+  goal
+  :: (G F a3) -> (G F s3);
+
+module environment controls s0,s1,s2,s3,req
+  init
+  :: true ~> s0' := true, s1' := false, s2' := false, s3' := false, req' := true;
+  update
+  :: s0 and a1 ~> s0' := false, s1' := true,  s2' := false, s3' := false, req' := true;
+  :: s0 and !a1 ~> s0' := true,  s1' := false, s2' := false, s3' := false, req' := true;
+  :: s1 and a2 ~> s0' := false, s1' := false, s2' := true,  s3' := false, req' := true;
+  :: s1 and !a2 ~> s0' := false, s1' := true,  s2' := false, s3' := false, req' := true;
+  :: s2 and a3 ~> s0' := false, s1' := false, s2' := false, s3' := true,  req' := true;
+  :: s2 and !a3 ~> s0' := false, s1' := false, s2' := true,  s3' := false, req' := true;
+  :: s3 ~> s0' := false, s1' := false, s2' := false, s3' := true,  req' := true;
+
+property
+  :: F s3;

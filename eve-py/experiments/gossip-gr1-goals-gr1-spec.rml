@@ -1,0 +1,81 @@
+-- ============================================================================
+--  EXPERIMENT : gossip (3 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     The three-server gossip arena with every temporal obligation written
+--     natively in GR(1): each server promises recurrent dissemination
+--     conditional on recurrent source activity.
+--
+--  ARENA
+--     Each server module owns a source bit s_i and a gossip bit g_i. A server
+--     may keep its source, disseminate it (s_i becomes false, g_i true), or --
+--     once some peer has also disseminated -- reset back to holding the
+--     source. There is no separate environment module: the arena is the
+--     product of the server modules (an RMG rather than a CGS).
+--
+--  PLAYERS AND GOALS
+--    server1 (controls s1, g1)
+--       goal: (G F s1) -> (G F g1)
+--    server2 (controls s2, g2)
+--       goal: (G F s2) -> (G F g2)
+--    server3 (controls s3, g3)
+--       goal: (G F s3) -> (G F g3)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F (s1 or s2 or s3)) -> (G F ((g1 and g2) or (g1 and g3) or (g2 and
+--     g3)))
+--
+--     The query is a GR(1) implication: if some server is recurrently active
+--     at its source, then some pair must recurrently disseminate together.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     This is the fully-native counterpart of the LTL-LTL `gossip` model. Same
+--     arena, same intended behaviour, no LTL determinisation anywhere -- so
+--     the pair measures the price of the automata route directly, and this row
+--     exercises the RC2 OPT-MaxSAT lasso search of the GR(1)-GR(1) case.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+  module server1 controls s1,g1
+   init
+   :: true ~> s1' := true,g1':=false;
+   update
+   :: s1 ~> s1' := false,g1':=true;
+   :: s1 ~> s1' := true,g1':=false;
+   :: (g3 or g2) and g1 ~> s1' := true,g1':=false;
+   goal
+  :: (G F s1) -> (G F g1);
+
+  module server2 controls s2,g2
+   init
+   :: true ~> s2' := true,g2':=false;
+   update
+   :: s2 ~> s2' := false,g2':=true;
+   :: s2 ~> s2' := true,g2':=false;
+   :: (g1 or g3) and g2 ~> s2' := true,g2':=false;
+   goal
+   :: (G F s2) -> (G F g2);
+
+  module server3 controls s3,g3
+   init
+   :: true ~> s3' := true,g3':=false;
+   update
+   :: s3 ~> s3' := false,g3':=true;
+   :: s3 ~> s3' := true,g3':=false;
+   :: (g2 or g1) and g3 ~> s3' := true,g3':=false;
+   goal
+  :: (G F s3) -> (G F g3);
+
+   property
+   :: (G F (s1 or s2 or s3)) -> (G F ((g1 and g2) or (g1 and g3) or (g2 and g3)));

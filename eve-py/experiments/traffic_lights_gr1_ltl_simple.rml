@@ -1,0 +1,76 @@
+-- ============================================================================
+--  EXPERIMENT : traffic-lights (2 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     North-south and east-west requests directly select one green state and
+--     return to idle after service. This is the exclusive two-direction
+--     scheduler, not the stateful intersection controller.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     green_ns, green_ew.
+--     Direct-service template. The environment sits in `idle`. When exactly
+--     one player raises its request bit, the arena moves to that player's
+--     service state for one step and then returns to `idle`. Simultaneous or
+--     empty requests leave the arena idle, so the players must take turns to
+--     be served.
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F green_ns)
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F green_ew)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F ((green_ns or green_ew) and X idle)
+--
+--     The LTL query asks for a green phase followed immediately by idle.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Paired with traffic-intersection (2) it distinguishes a stateless
+--     scheduler from a controller with persistent phases in the same domain.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F green_ns);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F green_ew);
+
+module environment controls idle, green_ns, green_ew
+ init
+ :: true ~> idle' := true, green_ns' := false, green_ew' := false;
+ update
+   :: idle and a1 and !a2 ~> idle' := false, green_ns' := true, green_ew' := false;
+   :: idle and a2 and !a1 ~> idle' := false, green_ew' := true, green_ns' := false;
+   :: idle and !( (a1 and !a2) or (a2 and !a1) ) ~> idle' := true, green_ns' := false, green_ew' := false;
+   :: green_ns ~> idle' := true, green_ns' := false, green_ew' := false;
+   :: green_ew ~> idle' := true, green_ns' := false, green_ew' := false;
+
+property
+ :: G F ((green_ns or green_ew) and X idle);

@@ -1,0 +1,78 @@
+-- ============================================================================
+--  EXPERIMENT : traffic-intersection (2 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     A stateful intersection controller. From all-red a unique request grants
+--     north-south or east-west green; equal requests keep all-red. An active
+--     green persists while unopposed and switches for a sole opposing request.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): all_red,
+--     ns_green, ew_green, tick.
+--     Unlike the simpler traffic-lights model, the green states are sticky:
+--     the environment remembers which direction is running, so the arena has
+--     real control state rather than a one-step service pulse.
+--
+--  PLAYERS AND GOALS
+--    ns_controller (controls ns_go)
+--       goal: (G F ns_go) -> (G F ns_green)
+--    ew_controller (controls ew_go)
+--       goal: (G F ew_go) -> (G F ew_green)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F tick) -> (G F (ns_green or ew_green))
+--
+--     The query is (G F tick) -> (G F (ns_green or ew_green)): useful green
+--     phases must recur.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The stateful counterpart of traffic-lights: same domain, but persistence
+--     of the green phase changes which loops are available to the witness.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module ns_controller controls ns_go
+  init
+  :: true ~> ns_go' := true;
+  :: true ~> ns_go' := false;
+  update
+  :: true ~> ns_go' := true;
+  :: true ~> ns_go' := false;
+  goal
+  :: (G F ns_go) -> (G F ns_green);
+
+module ew_controller controls ew_go
+  init
+  :: true ~> ew_go' := true;
+  :: true ~> ew_go' := false;
+  update
+  :: true ~> ew_go' := true;
+  :: true ~> ew_go' := false;
+  goal
+  :: (G F ew_go) -> (G F ew_green);
+
+module environment controls all_red,ns_green,ew_green,tick
+  init
+  :: true ~> all_red' := true, ns_green' := false, ew_green' := false, tick' := true;
+  update
+  :: all_red and ns_go and !ew_go ~> all_red' := false, ns_green' := true,  ew_green' := false, tick' := true;
+  :: all_red and ew_go and !ns_go ~> all_red' := false, ns_green' := false, ew_green' := true,  tick' := true;
+  :: all_red and (ns_go <-> ew_go) ~> all_red' := true,  ns_green' := false, ew_green' := false, tick' := true;
+  :: ns_green and ew_go and !ns_go ~> all_red' := false, ns_green' := false, ew_green' := true,  tick' := true;
+  :: ns_green and !ew_go ~> all_red' := false, ns_green' := true,  ew_green' := false, tick' := true;
+  :: ew_green and ns_go and !ew_go ~> all_red' := false, ns_green' := true,  ew_green' := false, tick' := true;
+  :: ew_green and !ns_go ~> all_red' := false, ns_green' := false, ew_green' := true,  tick' := true;
+
+property
+  :: (G F tick) -> (G F (ns_green or ew_green));

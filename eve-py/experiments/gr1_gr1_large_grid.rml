@@ -1,0 +1,121 @@
+-- ============================================================================
+--  EXPERIMENT : large-grid (5 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Five controllers share five substations g1..g5 under a
+--     one-request-at-a-time scheduler; persistent requests receive conditional
+--     recurrent-service guarantees.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle, g1,
+--     g2, g3, g4, g5.
+--     Direct-service template. The environment sits in `idle` and moves to a
+--     player's service state only when that player's request bit is the unique
+--     one raised; the service state returns to `idle` on the next step. There
+--     is no explicit idle self-loop, so contested and empty request profiles
+--     are the deadlocking joint actions of this arena.
+--
+--  PLAYERS AND GOALS
+--    ctrl1 (controls a1)
+--       goal: (G F a1) -> (G F g1)
+--    ctrl2 (controls a2)
+--       goal: (G F a2) -> (G F g2)
+--    ctrl3 (controls a3)
+--       goal: (G F a3) -> (G F g3)
+--    ctrl4 (controls a4)
+--       goal: (G F a4) -> (G F g4)
+--    ctrl5 (controls a5)
+--       goal: (G F a5) -> (G F g5)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F g1) and (G F g3)
+--
+--     The query names only two of the five substations: (G F g1) and (G F g3).
+--     Being a conjunction rather than a GR(1) implication, the run is recorded
+--     as GR(1)-LTL despite the file name.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     A five-agent instance where the query concerns a strict subset of the
+--     players, so three controllers are losers and must stay punishable
+--     throughout the witness.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module ctrl1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F g1);
+
+module ctrl2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F g2);
+
+module ctrl3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F g3);
+
+module ctrl4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: (G F a4) -> (G F g4);
+
+module ctrl5 controls a5
+ init
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ update
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ goal
+ :: (G F a5) -> (G F g5);
+
+module environment controls idle,g1,g2,g3,g4,g5
+ init
+ :: true ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ update
+ :: idle and (a1 and !a2 and !a3 and !a4 and !a5) ~> idle' := false, g1' := true, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: idle and (!a1 and a2 and !a3 and !a4 and !a5) ~> idle' := false, g1' := false, g2' := true, g3' := false, g4' := false, g5' := false;
+ :: idle and (!a1 and !a2 and a3 and !a4 and !a5) ~> idle' := false, g1' := false, g2' := false, g3' := true, g4' := false, g5' := false;
+ :: idle and (!a1 and !a2 and !a3 and a4 and !a5) ~> idle' := false, g1' := false, g2' := false, g3' := false, g4' := true, g5' := false;
+ :: idle and (!a1 and !a2 and !a3 and !a4 and a5) ~> idle' := false, g1' := false, g2' := false, g3' := false, g4' := false, g5' := true;
+ :: g1 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g2 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g3 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g4 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+ :: g5 ~> idle' := true, g1' := false, g2' := false, g3' := false, g4' := false, g5' := false;
+
+property
+ :: (G F g1) and (G F g3);

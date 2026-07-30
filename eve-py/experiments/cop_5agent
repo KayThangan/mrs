@@ -1,0 +1,101 @@
+-- ============================================================================
+--  EXPERIMENT : cop (5 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Five two-bit controllers coupled in a ring. Each may hold, advance on
+--     its predecessor's hand-off bit, or reset; each player's goal is to avoid
+--     being permanently stuck in its own occupied bit.
+--
+--  ARENA
+--     Ring hand-off. Each two-bit module may hold, advance on its
+--     predecessor's hand-off bit, or reset. Control therefore circulates
+--     around the ring, and a player can only progress when the neighbour it
+--     depends on has released.
+--
+--  PLAYERS AND GOALS
+--    m0 (controls a, b)
+--       goal: (G F !(b))
+--    m1 (controls c, d)
+--       goal: (G F !(c))
+--    m2 (controls e, f)
+--       goal: (G F !(e))
+--    m3 (controls g, h)
+--       goal: (G F !(g))
+--    m4 (controls i, j)
+--       goal: (G F !(i))
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F c
+--
+--     The query is `G F c`, i.e. recurrent entry into the single designated
+--     state c of module m1.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The largest cop instance. Four of the five players lose the queried
+--     outcome, so this is the family member that stresses punishment reasoning
+--     over a large joint-action ring rather than formula size.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+module m0 controls a,b
+init
+:: true ~> a' := false, b':= false;
+update
+:: h or a ~> a' := true, b':= b;
+:: h or a ~> a' := false, b':= true;
+:: b ~> a' := a, b':= false;
+goal
+:: (G F !(b));
+
+module m1 controls c,d
+init
+:: true ~> c' := false, d':= false;
+update
+:: b or c ~> c' := true, d':= d;
+:: b or c ~> c' := false, d':= true;
+:: d ~> c' := c, d':= false;
+goal
+:: (G F !(c));
+
+module m2 controls e,f
+init
+:: true ~> e' := false, f':= false;
+update
+:: d or e ~> e' := true, f':= f;
+:: d or e ~> e' := false, f':= true;
+:: f ~> e' := e, f':= false;
+goal
+:: (G F !(e));
+
+module m3 controls g,h
+init
+:: true ~> g' := false, h':= true;
+update
+:: j or g ~> g' := true, h':= h;
+:: j or g ~> g' := false, h':= true;
+:: h ~> g' := g, h':= false;
+goal
+:: (G F !(g));
+
+module m4 controls i,j
+init
+:: true ~> i' := false, j':= false;
+update
+:: f or i ~> i' := true, j':= j;
+:: f or i ~> i' := false, j':= true;
+:: j ~> i' := i, j':= false;
+goal
+:: (G F !(i));
+
+property
+:: G F c;

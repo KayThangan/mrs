@@ -1,0 +1,77 @@
+-- ============================================================================
+--  EXPERIMENT : small-clinic (2 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Two agents compete for a one-at-a-time clinic scheduler. A unique
+--     request serves that agent's clinic state and the arena returns to idle.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle, s1,
+--     s2.
+--     Direct-service template. The environment sits in `idle` and moves to a
+--     player's service state only when that player's request bit is the unique
+--     one raised; the service state returns to `idle` on the next step. There
+--     is no explicit idle self-loop, so contested and empty request profiles
+--     are the deadlocking joint actions of this arena.
+--
+--  PLAYERS AND GOALS
+--    service1 (controls a1)
+--       goal: (G F a1) -> (G F s1)
+--    service2 (controls a2)
+--       goal: (G F a2) -> (G F s2)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F s1) and (G F s2)
+--
+--     The query is (G F s1) and (G F s2): both clinic states must recur. Note
+--     that this conjunction of recurrences is not a GR(1) implication, so the
+--     run is recorded in the paper as GR(1)-LTL despite the file name.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The smallest domain-labelled allocation game; it is the baseline against
+--     which the larger service models in this suite are read.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module service1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F s1);
+
+module service2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F s2);
+
+module environment controls idle,s1,s2
+ init
+ :: true ~> idle' := true, s1' := false, s2' := false;
+ update
+ :: idle and (a1 and !a2) ~> idle' := false, s1' := true, s2' := false;
+ :: idle and (!a1 and a2) ~> idle' := false, s1' := false, s2' := true;
+ :: s1 ~> idle' := true, s1' := false, s2' := false;
+ :: s2 ~> idle' := true, s1' := false, s2' := false;
+
+property
+ :: (G F s1) and (G F s2);

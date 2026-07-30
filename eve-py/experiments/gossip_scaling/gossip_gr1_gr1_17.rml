@@ -1,0 +1,276 @@
+-- ============================================================================
+--  SCALING SUITE : gossip protocol, AGENT-COUNT scaling
+--  DIRECTORY     : eve-py/experiments/gossip_scaling/
+--  INSTANCE      : n = 17 agents (index in the file name = agent count)
+--  CASE          : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  PLOTTED IN    : paper Figure 5, bottom-right panel (RMG gossip, runtime vs number of agents)
+--  FORMALISM     : SRML / RML reactive-module game, read by eve-py
+--
+--  WHAT THE SUITE VARIES
+--     One server module is added at every step. Because there is no
+--     environment module the arena is purely the product of the players, so
+--     the state space doubles with each added agent while the temporal pattern
+--     stays identical.
+--
+--  ARENA
+--     Gossip protocol with n servers and no environment module: the arena is
+--     the joint-action product of the server modules, so it has 2^n states and
+--     3^n transitions. Each server owns a source bit s_i and a gossip bit g_i,
+--     and may keep its source, disseminate it, or -- once some peer has
+--     disseminated -- reset back to holding the source.
+--
+--  PLAYERS AND GOALS IN THIS INSTANCE
+--    server1 (controls s1, g1)
+--       goal: true -> (G F g1)
+--    server2 (controls s2, g2)
+--       goal: true -> (G F g2)
+--    server3 (controls s3, g3)
+--       goal: true -> (G F g3)
+--    server4 (controls s4, g4)
+--       goal: true -> (G F g4)
+--    server5 (controls s5, g5)
+--       goal: true -> (G F g5)
+--    server6 (controls s6, g6)
+--       goal: true -> (G F g6)
+--    server7 (controls s7, g7)
+--       goal: true -> (G F g7)
+--    server8 (controls s8, g8)
+--       goal: true -> (G F g8)
+--    server9 (controls s9, g9)
+--       goal: true -> (G F g9)
+--    server10 (controls s10, g10)
+--       goal: true -> (G F g10)
+--    server11 (controls s11, g11)
+--       goal: true -> (G F g11)
+--    server12 (controls s12, g12)
+--       goal: true -> (G F g12)
+--    server13 (controls s13, g13)
+--       goal: true -> (G F g13)
+--    server14 (controls s14, g14)
+--       goal: true -> (G F g14)
+--    server15 (controls s15, g15)
+--       goal: true -> (G F g15)
+--    server16 (controls s16, g16)
+--       goal: true -> (G F g16)
+--    server17 (controls s17, g17)
+--       goal: true -> (G F g17)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     true -> (G F (((g1 and g2) or (g1 and g3) or (g1 and g4) or (g1 and g5)
+--     or (g1 and g6) or (g1 and g7) or (g1 and g8) or (g1 and g9) or (g1 and
+--     g10) or (g1 and g11) or (g1 and g12) or (g1 and g13) or (g1 and g14) or
+--     (g1 and g15) or (g1 and g16) or (g1 and g17) or (g2 and g3) or (g2 and
+--     g4) or (g2 and g5) or (g2 and g6) or (g2 and g7) or (g2 and g8) or (g2
+--     and g9) or (g2 and g10) or (g2 and g11) or (g2 and g12) or (g2 and g13)
+--     or (g2 and g14) or (g2 and g15) or (g2 and g16) or (g2 and g17) or (g3
+--     and g4) or (g3 and g5) or (g3 and g6) or (g3 and g7) or (g3 and g8) or
+--     (g3 and g9) or (g3 and g10) or (g3 and g11) or (g3 and g12) or (g3 and
+--     g13) or (g3 and g14) or (g3 and g15) or (g3 and g16) or (g3 and g17) or
+--     (g4 and g5) or (g4 and g6) or (g4 and g7) or (g4 and g8) or (g4 and g9)
+--     or (g4 and g10) or (g4 and g11) or (g4 and g12) or (g4 and g13) or (g4
+--     and g14) or (g4 and g15) or (g4 and g16) or (g4 and g17) or (g5 and g6)
+--     or (g5 and g7) or (g5 and g8) or (g5 and g9) or (g5 and g10) or (g5 and
+--     g11) or (g5 and g12) or (g5 and g13) or (g5 and g14) or (g5 and g15) or
+--     (g5 and g16) or (g5 and g17) or (g6 and g7) or (g6 and g8) or (g6 and
+--     g9) or (g6 and g10) or (g6 and g11) or (g6 and g12) or (g6 and g13) or
+--     (g6 and g14) or (g6 and g15) or (g6 and g16) or (g6 and g17) or (g7 and
+--     g8) or (g7 and g9) or (g7 and g10) or (g7 and g11) or (g7 and g12) or
+--     (g7 and g13) or (g7 and g14) or (g7 and g15) or (g7 and g16) or (g7 and
+--     g17) or (g8 and g9) or (g8 and g10) or (g8 and g11) or (g8 and g12) or
+--     (g8 and g13) or (g8 and g14) or (g8 and g15) or (g8 and g16) or (g8 and
+--     g17) or (g9 and g10) or (g9 and g11) or (g9 and g12) or (g9 and g13) or
+--     (g9 and g14) or (g9 and g15) or (g9 and g16) or (g9 and g17) or (g10 and
+--     g11) or (g10 and g12) or (g10 and g13) or (g10 and g14) or (g10 and g15)
+--     or (g10 and g16) or (g10 and g17) or (g11 and g12) or (g11 and g13) or
+--     (g11 and g14) or (g11 and g15) or (g11 and g16) or (g11 and g17) or (g12
+--     and g13) or (g12 and g14) or (g12 and g15) or (g12 and g16) or (g12 and
+--     g17) or (g13 and g14) or (g13 and g15) or (g13 and g16) or (g13 and g17)
+--     or (g14 and g15) or (g14 and g16) or (g14 and g17) or (g15 and g16) or
+--     (g15 and g17) or (g16 and g17))))
+--
+--  HOW TO READ THIS POINT
+--     This is the cleaner semantic comparison of the two agent-scaling
+--     families: the same GF recurrence is written directly in LTL and as a
+--     GR(1) implication, so differences across the case labels are due to the
+--     compiled machinery rather than to a change of meaning.
+--
+--     For each instance EVE's standard (non-optimising) CRS route and MRS are
+--     run on the same EVE-selected winner set; MRS additionally restricts the
+--     equilibrium product to its punishing-secure subgraph and returns a
+--     shortest accepted lasso. One point on the plotted curve corresponds to
+--     this file.
+-- ============================================================================
+
+
+  module server1 controls s1,g1
+   init
+   :: true ~> s1' := true,g1':=false;
+   update
+   :: s1 ~> s1' := false,g1':=true;
+   :: s1 ~> s1' := true,g1':=false;
+   :: (g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g1 ~> s1' := true,g1':=false;
+   goal
+  :: true -> (G F g1);
+
+  module server2 controls s2,g2
+   init
+   :: true ~> s2' := true,g2':=false;
+   update
+   :: s2 ~> s2' := false,g2':=true;
+   :: s2 ~> s2' := true,g2':=false;
+   :: (g1 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g2 ~> s2' := true,g2':=false;
+   goal
+   :: true -> (G F g2);
+
+  module server3 controls s3,g3
+   init
+   :: true ~> s3' := true,g3':=false;
+   update
+   :: s3 ~> s3' := false,g3':=true;
+   :: s3 ~> s3' := true,g3':=false;
+   :: (g1 or g2 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g3 ~> s3' := true,g3':=false;
+   goal
+   :: true -> (G F g3);
+
+  module server4 controls s4,g4
+   init
+   :: true ~> s4' := true,g4':=false;
+   update
+   :: s4 ~> s4' := false,g4':=true;
+   :: s4 ~> s4' := true,g4':=false;
+   :: (g1 or g2 or g3 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g4 ~> s4' := true,g4':=false;
+   goal
+   :: true -> (G F g4);
+
+  module server5 controls s5,g5
+   init
+   :: true ~> s5' := true,g5':=false;
+   update
+   :: s5 ~> s5' := false,g5':=true;
+   :: s5 ~> s5' := true,g5':=false;
+   :: (g1 or g2 or g3 or g4 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g5 ~> s5' := true,g5':=false;
+   goal
+   :: true -> (G F g5);
+
+  module server6 controls s6,g6
+   init
+   :: true ~> s6' := true,g6':=false;
+   update
+   :: s6 ~> s6' := false,g6':=true;
+   :: s6 ~> s6' := true,g6':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g6 ~> s6' := true,g6':=false;
+   goal
+   :: true -> (G F g6);
+
+  module server7 controls s7,g7
+   init
+   :: true ~> s7' := true,g7':=false;
+   update
+   :: s7 ~> s7' := false,g7':=true;
+   :: s7 ~> s7' := true,g7':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g7 ~> s7' := true,g7':=false;
+   goal
+   :: true -> (G F g7);
+
+  module server8 controls s8,g8
+   init
+   :: true ~> s8' := true,g8':=false;
+   update
+   :: s8 ~> s8' := false,g8':=true;
+   :: s8 ~> s8' := true,g8':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g8 ~> s8' := true,g8':=false;
+   goal
+   :: true -> (G F g8);
+
+  module server9 controls s9,g9
+   init
+   :: true ~> s9' := true,g9':=false;
+   update
+   :: s9 ~> s9' := false,g9':=true;
+   :: s9 ~> s9' := true,g9':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g10 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g9 ~> s9' := true,g9':=false;
+   goal
+   :: true -> (G F g9);
+
+  module server10 controls s10,g10
+   init
+   :: true ~> s10' := true,g10':=false;
+   update
+   :: s10 ~> s10' := false,g10':=true;
+   :: s10 ~> s10' := true,g10':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g11 or g12 or g13 or g14 or g15 or g16 or g17) and g10 ~> s10' := true,g10':=false;
+   goal
+   :: true -> (G F g10);
+
+  module server11 controls s11,g11
+   init
+   :: true ~> s11' := true,g11':=false;
+   update
+   :: s11 ~> s11' := false,g11':=true;
+   :: s11 ~> s11' := true,g11':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g12 or g13 or g14 or g15 or g16 or g17) and g11 ~> s11' := true,g11':=false;
+   goal
+   :: true -> (G F g11);
+
+  module server12 controls s12,g12
+   init
+   :: true ~> s12' := true,g12':=false;
+   update
+   :: s12 ~> s12' := false,g12':=true;
+   :: s12 ~> s12' := true,g12':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g13 or g14 or g15 or g16 or g17) and g12 ~> s12' := true,g12':=false;
+   goal
+   :: true -> (G F g12);
+
+  module server13 controls s13,g13
+   init
+   :: true ~> s13' := true,g13':=false;
+   update
+   :: s13 ~> s13' := false,g13':=true;
+   :: s13 ~> s13' := true,g13':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g14 or g15 or g16 or g17) and g13 ~> s13' := true,g13':=false;
+   goal
+   :: true -> (G F g13);
+
+  module server14 controls s14,g14
+   init
+   :: true ~> s14' := true,g14':=false;
+   update
+   :: s14 ~> s14' := false,g14':=true;
+   :: s14 ~> s14' := true,g14':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g15 or g16 or g17) and g14 ~> s14' := true,g14':=false;
+   goal
+   :: true -> (G F g14);
+
+  module server15 controls s15,g15
+   init
+   :: true ~> s15' := true,g15':=false;
+   update
+   :: s15 ~> s15' := false,g15':=true;
+   :: s15 ~> s15' := true,g15':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g16 or g17) and g15 ~> s15' := true,g15':=false;
+   goal
+   :: true -> (G F g15);
+
+  module server16 controls s16,g16
+   init
+   :: true ~> s16' := true,g16':=false;
+   update
+   :: s16 ~> s16' := false,g16':=true;
+   :: s16 ~> s16' := true,g16':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g17) and g16 ~> s16' := true,g16':=false;
+   goal
+   :: true -> (G F g16);
+
+  module server17 controls s17,g17
+   init
+   :: true ~> s17' := true,g17':=false;
+   update
+   :: s17 ~> s17' := false,g17':=true;
+   :: s17 ~> s17' := true,g17':=false;
+   :: (g1 or g2 or g3 or g4 or g5 or g6 or g7 or g8 or g9 or g10 or g11 or g12 or g13 or g14 or g15 or g16) and g17 ~> s17' := true,g17':=false;
+   goal
+   :: true -> (G F g17);
+
+   property
+   :: true -> (G F (((g1 and g2) or (g1 and g3) or (g1 and g4) or (g1 and g5) or (g1 and g6) or (g1 and g7) or (g1 and g8) or (g1 and g9) or (g1 and g10) or (g1 and g11) or (g1 and g12) or (g1 and g13) or (g1 and g14) or (g1 and g15) or (g1 and g16) or (g1 and g17) or (g2 and g3) or (g2 and g4) or (g2 and g5) or (g2 and g6) or (g2 and g7) or (g2 and g8) or (g2 and g9) or (g2 and g10) or (g2 and g11) or (g2 and g12) or (g2 and g13) or (g2 and g14) or (g2 and g15) or (g2 and g16) or (g2 and g17) or (g3 and g4) or (g3 and g5) or (g3 and g6) or (g3 and g7) or (g3 and g8) or (g3 and g9) or (g3 and g10) or (g3 and g11) or (g3 and g12) or (g3 and g13) or (g3 and g14) or (g3 and g15) or (g3 and g16) or (g3 and g17) or (g4 and g5) or (g4 and g6) or (g4 and g7) or (g4 and g8) or (g4 and g9) or (g4 and g10) or (g4 and g11) or (g4 and g12) or (g4 and g13) or (g4 and g14) or (g4 and g15) or (g4 and g16) or (g4 and g17) or (g5 and g6) or (g5 and g7) or (g5 and g8) or (g5 and g9) or (g5 and g10) or (g5 and g11) or (g5 and g12) or (g5 and g13) or (g5 and g14) or (g5 and g15) or (g5 and g16) or (g5 and g17) or (g6 and g7) or (g6 and g8) or (g6 and g9) or (g6 and g10) or (g6 and g11) or (g6 and g12) or (g6 and g13) or (g6 and g14) or (g6 and g15) or (g6 and g16) or (g6 and g17) or (g7 and g8) or (g7 and g9) or (g7 and g10) or (g7 and g11) or (g7 and g12) or (g7 and g13) or (g7 and g14) or (g7 and g15) or (g7 and g16) or (g7 and g17) or (g8 and g9) or (g8 and g10) or (g8 and g11) or (g8 and g12) or (g8 and g13) or (g8 and g14) or (g8 and g15) or (g8 and g16) or (g8 and g17) or (g9 and g10) or (g9 and g11) or (g9 and g12) or (g9 and g13) or (g9 and g14) or (g9 and g15) or (g9 and g16) or (g9 and g17) or (g10 and g11) or (g10 and g12) or (g10 and g13) or (g10 and g14) or (g10 and g15) or (g10 and g16) or (g10 and g17) or (g11 and g12) or (g11 and g13) or (g11 and g14) or (g11 and g15) or (g11 and g16) or (g11 and g17) or (g12 and g13) or (g12 and g14) or (g12 and g15) or (g12 and g16) or (g12 and g17) or (g13 and g14) or (g13 and g15) or (g13 and g16) or (g13 and g17) or (g14 and g15) or (g14 and g16) or (g14 and g17) or (g15 and g16) or (g15 and g17) or (g16 and g17))));

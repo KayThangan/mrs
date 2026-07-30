@@ -1,0 +1,73 @@
+-- ============================================================================
+--  SCALING SUITE : client-server dispatch centre, AGENT-COUNT scaling
+--  DIRECTORY     : eve-py/experiments/client_server_scaling/
+--  INSTANCE      : n = 1 agent (index in the file name = agent count)
+--  CASE          : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  PLOTTED IN    : paper Figure 5, top-right panel (CGS client-server, runtime vs number of agents)
+--  FORMALISM     : SRML / RML reactive-module game, read by eve-py
+--
+--  WHAT THE SUITE VARIES
+--     One request player is added at every step, together with its service
+--     state and its absorbing state. The formula shape is fixed: each new
+--     player contributes one goal of the same form and the query grows only by
+--     the disjunct for the new states. Everything that changes is arena size
+--     and joint-action width -- the concurrent arena is exponential in the
+--     number of players, so this is the axis on which every method eventually
+--     times out.
+--
+--  ARENA
+--     Client-server (Dispatch Centre) generalised to n request players. The
+--     environment has 2n+1 states: the idle state s0, one service state s_i
+--     per player, and one absorbing indefinite-service state s_(n+i) per
+--     player. From idle, a player is served when its request bit differs from
+--     its ring successor's; a player that repeats such a request while in its
+--     own service state drives the arena into that player's absorbing state,
+--     from which no other player is ever served again.
+--     This instance is the degenerate one-player variant: idle s0 moves to the
+--     service state s1 on a request, s1 returns to idle when the request is
+--     dropped, and repeating the request from s1 commits the arena to the
+--     absorbing state s2.
+--     State variables of module `environment` (the system player): s0, s1, s2.
+--
+--  PLAYERS AND GOALS IN THIS INSTANCE
+--    p1 (controls a1)
+--       goal: true -> (G F (s1 or s2))
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     ! G s0
+--
+--  HOW TO READ THIS POINT
+--     Compare the same index across the three case labels to separate fragment
+--     cost from agent-count cost, and compare EVE against MRS at the same
+--     index to see where witness minimisation postpones or brings forward the
+--     30 minute cutoff.
+--
+--     For each instance EVE's standard (non-optimising) CRS route and MRS are
+--     run on the same EVE-selected winner set; MRS additionally restricts the
+--     equilibrium product to its punishing-secure subgraph and returns a
+--     shortest accepted lasso. One point on the plotted curve corresponds to
+--     this file.
+-- ============================================================================
+
+
+  module p1 controls a1
+   init
+   :: true ~> a1' := true;
+   :: true ~> a1' := false;
+   update
+   :: true ~> a1' := true;
+   :: true ~> a1' := false;
+   goal
+   :: true -> (G F (s1 or s2));
+
+  module environment controls s0,s1,s2
+   init
+   :: true ~> s0' := true, s1' := false, s2' := false;
+   update
+   :: s0 and a1 ~> s0' := false, s1' := true, s2' := false;
+   :: s1 and !a1 ~> s0' := true, s1' := false, s2' := false;
+   :: s1 and a1 ~> s0' := false, s1' := false, s2' := true;
+   :: s2 ~> s0' := false, s1' := false, s2' := true;
+
+   property
+   :: ! G s0;

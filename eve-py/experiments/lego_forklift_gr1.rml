@@ -1,0 +1,71 @@
+-- ============================================================================
+--  EXPERIMENT : lego-forklift (1 agent)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--  SOURCE     :
+--     Derived from 'Synthesizing a Lego Forklift Controller in GR(1)'.
+--
+--  SCENARIO
+--     A single forklift controller runs an ordered lift-at-A, move-to-B, drop,
+--     reset cycle. It is the only strategic player in the game.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): atA, atB,
+--     loaded, delivered.
+--     The environment tracks atA/atB, whether the fork is loaded, and whether
+--     a delivery has completed; `delivered` resets the cycle back to atA.
+--
+--  PLAYERS AND GOALS
+--    forklift (controls move, lift, drop)
+--       goal: (G F lift) -> (G F loaded)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F delivered)
+--
+--     The query is `G F delivered`: deliveries must keep happening.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The one-player boundary case. With no other player there is nothing to
+--     punish, so it checks that MRS preserves the plain shortest-lasso answer
+--     when the punishing-secure restriction is vacuous.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module forklift controls move,lift,drop
+ init
+ :: true ~> move' := true;
+ :: true ~> move' := false;
+ :: true ~> lift' := true;
+ :: true ~> lift' := false;
+ :: true ~> drop' := true;
+ :: true ~> drop' := false;
+ update
+ :: true ~> move' := true;
+ :: true ~> move' := false;
+ :: true ~> lift' := true;
+ :: true ~> lift' := false;
+ :: true ~> drop' := true;
+ :: true ~> drop' := false;
+ goal
+ :: (G F lift) -> (G F loaded);
+ 
+module environment controls atA,atB,loaded,delivered
+ init
+ :: true ~> atA' := true, atB' := false, loaded' := false, delivered' := false;
+ update
+ :: atA and (lift and !loaded) ~> atA' := true, atB' := false, loaded' := true, delivered' := false;
+ :: atA and (move and loaded) ~> atA' := false, atB' := true, loaded' := true, delivered' := false;
+ :: atB and (drop and loaded) ~> atA' := false, atB' := true, loaded' := false, delivered' := true;
+ :: delivered ~> atA' := true, atB' := false, loaded' := false, delivered' := false;
+
+property
+ :: (G F delivered);

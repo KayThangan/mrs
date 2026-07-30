@@ -1,0 +1,95 @@
+-- ============================================================================
+--  EXPERIMENT : airport-gates (3 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Three requests pass through prep_gate* staging states before occupying
+--     gates A, B or C.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     prep_gatea, prep_gateb, prep_gatec, gatea, gateb, gatec.
+--     Staged-service template. A unique request moves the arena from `idle` to
+--     that player's preparation state, the next step commits it to the
+--     corresponding service state, and the step after returns to `idle`.
+--     Simultaneous or empty requests leave the arena idle. The extra staging
+--     state lengthens every service cycle, which is exactly what makes the
+--     witness lasso longer and the minimisation visible.
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F gatea)
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F gateb)
+--    p3 (controls a3)
+--       goal: (G F a3) -> (G F gatec)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F idle) -> (G F gatea and G F gateb and G F gatec)
+--
+--     The query is (G F idle) -> (G F gatea and G F gateb and G F gatec):
+--     under recurrent idle time all three gates must recur.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The preparation layer increases path length and hence witness length;
+--     this row is where the compact construction and the exact search visibly
+--     disagree with the non-optimising extractor.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+module p1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F gatea);
+
+module p2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F gateb);
+
+module p3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F gatec);
+
+module environment controls idle, prep_gatea, prep_gateb, prep_gatec, gatea, gateb, gatec
+ init
+ :: true ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+ update
+   :: idle and a1 and !a2 and !a3 ~> idle' := false, prep_gatea' := true, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: idle and a2 and !a1 and !a3 ~> idle' := false, prep_gatea' := false, prep_gateb' := true, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: idle and a3 and !a1 and !a2 ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := true, gatea' := false, gateb' := false, gatec' := false;
+   :: idle and !( (a1 and !a2 and !a3) or (a2 and !a1 and !a3) or (a3 and !a1 and !a2) ) ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: prep_gatea ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := true, gateb' := false, gatec' := false;
+   :: prep_gateb ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := true, gatec' := false;
+   :: prep_gatec ~> idle' := false, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := true;
+   :: gatea ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: gateb ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+   :: gatec ~> idle' := true, prep_gatea' := false, prep_gateb' := false, prep_gatec' := false, gatea' := false, gateb' := false, gatec' := false;
+
+property
+ :: (G F idle) -> (G F gatea and G F gateb and G F gatec);

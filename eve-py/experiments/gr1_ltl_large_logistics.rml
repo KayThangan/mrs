@@ -1,0 +1,119 @@
+-- ============================================================================
+--  EXPERIMENT : large-logistics (5 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Five couriers compete for five depot states d1..d5 under a scheduler
+--     that grants only a unique request.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle, d1,
+--     d2, d3, d4, d5.
+--     Direct-service template. The environment sits in `idle` and moves to a
+--     player's service state only when that player's request bit is the unique
+--     one raised; the service state returns to `idle` on the next step. There
+--     is no explicit idle self-loop, so contested and empty request profiles
+--     are the deadlocking joint actions of this arena.
+--
+--  PLAYERS AND GOALS
+--    courier1 (controls a1)
+--       goal: (G F a1) -> (G F d1)
+--    courier2 (controls a2)
+--       goal: (G F a2) -> (G F d2)
+--    courier3 (controls a3)
+--       goal: (G F a3) -> (G F d3)
+--    courier4 (controls a4)
+--       goal: (G F a4) -> (G F d4)
+--    courier5 (controls a5)
+--       goal: (G F a5) -> (G F d5)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F ((d1 or d2 or d3 or d4 or d5) and X idle)
+--
+--     The query is the LTL next-idle service pattern G F ((d1 or ... or d5)
+--     and X idle).
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     GR(1) player goals against an LTL query at five agents: it isolates
+--     mixed-fragment handling at a size where the LTL query automaton is the
+--     dominant construction cost.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
+
+module courier1 controls a1
+ init
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ update
+ :: true ~> a1' := true;
+ :: true ~> a1' := false;
+ goal
+ :: (G F a1) -> (G F d1);
+
+module courier2 controls a2
+ init
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ update
+ :: true ~> a2' := true;
+ :: true ~> a2' := false;
+ goal
+ :: (G F a2) -> (G F d2);
+
+module courier3 controls a3
+ init
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ update
+ :: true ~> a3' := true;
+ :: true ~> a3' := false;
+ goal
+ :: (G F a3) -> (G F d3);
+
+module courier4 controls a4
+ init
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ update
+ :: true ~> a4' := true;
+ :: true ~> a4' := false;
+ goal
+ :: (G F a4) -> (G F d4);
+
+module courier5 controls a5
+ init
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ update
+ :: true ~> a5' := true;
+ :: true ~> a5' := false;
+ goal
+ :: (G F a5) -> (G F d5);
+
+module environment controls idle,d1,d2,d3,d4,d5
+ init
+ :: true ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ update
+ :: idle and (a1 and !a2 and !a3 and !a4 and !a5) ~> idle' := false, d1' := true, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: idle and (!a1 and a2 and !a3 and !a4 and !a5) ~> idle' := false, d1' := false, d2' := true, d3' := false, d4' := false, d5' := false;
+ :: idle and (!a1 and !a2 and a3 and !a4 and !a5) ~> idle' := false, d1' := false, d2' := false, d3' := true, d4' := false, d5' := false;
+ :: idle and (!a1 and !a2 and !a3 and a4 and !a5) ~> idle' := false, d1' := false, d2' := false, d3' := false, d4' := true, d5' := false;
+ :: idle and (!a1 and !a2 and !a3 and !a4 and a5) ~> idle' := false, d1' := false, d2' := false, d3' := false, d4' := false, d5' := true;
+ :: d1 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d2 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d3 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d4 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+ :: d5 ~> idle' := true, d1' := false, d2' := false, d3' := false, d4' := false, d5' := false;
+
+property
+ :: G F ((d1 or d2 or d3 or d4 or d5) and X idle);
