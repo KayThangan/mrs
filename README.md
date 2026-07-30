@@ -1,9 +1,5 @@
 # Minimal Rational Synthesis
 
-Thank you for showing interest in our implementation! This guide covers
-installation, usage, and reproduction of the examples from the paper — see
-**Running the Client-Server Example in the Paper** for the worked walkthrough.
-
 **Minimal Rational Synthesis (MRS)** is built as an extension of EVE for
 temporal equilibrium analysis. The tool reads SRML/RML game models, decides
 E-Nash and Cooperative Rational Synthesis (CRS), and — in MRS mode — returns a
@@ -32,22 +28,33 @@ The tool runs on Linux/UNIX platforms and macOS. Windows users can use
    4.03.0 or later (check with `ocaml --version`). To initialise OPAM:
    - `echo "y" | opam init`
    - ``eval `opam config env` ``
-3. [Cairo](https://cairographics.org/download/) or [Pycairo](https://pycairo.readthedocs.io/en/latest/index.html)
-4. [python-igraph](http://igraph.org/python/) 0.7 or later
-5. [PySAT](https://pysathq.github.io/) — required for the `-p` and `-o` lasso
-   backends, and therefore for the GR(1)–GR(1) default
+3. The [Cairo](https://cairographics.org/download/) system library, which
+   `pycairo` builds against — only needed for `-d` (drawing)
+
+Items 1 and 2 are system-level. The Python packages — including
+[python-igraph](http://igraph.org/python/), `pycairo`, `networkx`, `lark`, and
+[PySAT](https://pysathq.github.io/), which the `-p` and `-o` lasso backends and
+therefore the GR(1)–GR(1) default require — come from `requirements.txt` below.
 
 ### Python environment
+
+The Python dependencies are pinned in [`requirements.txt`](requirements.txt).
+From the repository root:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install python-igraph pycairo networkx lark matplotlib "python-sat[pblib,aiger]"
+python -m pip install -r requirements.txt
 ```
 
-If you install Spot through Conda (see below), create the Conda environment
-first and install these packages inside it instead of using `venv`.
+Spot and its `buddy` bindings are deliberately **not** in `requirements.txt` —
+they are not distributed on PyPI and are installed separately (see *Compact
+automata* below). This is also why `-t` and `-m` fall back rather than fail when
+they are absent.
+
+If you install Spot through Conda, create the Conda environment first and
+install `requirements.txt` inside it instead of using `venv`.
 
 ### Configuration steps
 
@@ -79,7 +86,7 @@ game — models whose goals are all GR(1) use the native Streett/Rabin solver
 instead. If it is missing, the tool says so explicitly rather than failing with
 a bare `FileNotFoundError`.
 
-### Compact automata (optional, but needed to reproduce the paper)
+### Compact automata
 
 - `-m` uses Spot "small" Büchi automata.
 - `-t` uses the Tightener construction for tight Büchi automata.
@@ -94,9 +101,41 @@ python -c "import spot, buddy; print(spot.version())"
 ```
 
 The `-t` route additionally uses the [Tightener](https://gitlab.com/mjankola/tightener)
-artefact under `eve-py/tightener_artifact/Tightener_project`. If Spot or the
-Tightener is unavailable, both flags fall back to `ltl2ba` plus an in-tree
-tightening pass, so the pipeline still runs.
+of Jankola & Strejcek (2024), which this repository expects under
+`eve-py/tightener_artifact/Tightener_project`. It is **not** bundled: it is
+AGPL-3.0 and its artefact archive carries two ~2 GB Docker images, so
+`eve-py/tightener_artifact/` is gitignored. Only `Tightener_project/` is needed
+(~750 KB), so fetch it without the archives:
+
+```bash
+cd eve-py
+git clone --depth 1 --filter=blob:none --no-checkout \
+    https://gitlab.com/mjankola/tightener.git tightener_artifact
+cd tightener_artifact
+git sparse-checkout init --no-cone
+git sparse-checkout set '/Tightener_project/*' '/LICENSE'
+git checkout
+```
+
+The Tightener sources are used **unmodified**. Everything needed to drive them
+from this pipeline lives in
+[`eve-py/src/ltl2nbw_tight.py`](eve-py/src/ltl2nbw_tight.py), which imports
+`Tighten_TBA` and `create_spot` as a library instead of invoking `Tightener.py`
+on the command line, and then adapts the result:
+
+- `copy_ap_of` restores the atomic propositions, because `create_spot` returns a
+  fresh `twa_graph` that does not carry the source automaton's APs;
+- `_merge_initial_states_spot` collapses the several initial states the tight
+  construction can produce into the single initial state the rest of the
+  pipeline assumes;
+- `postprocess("BA", "SBAcc")` and `spot.reduce_direct_sim_sba` put the
+  automaton into state-based acceptance and reduce it;
+- `_spot_to_igraph_nbw` expands the symbolic BDD edge conditions into the
+  explicit-word igraph automaton the product construction consumes.
+
+If Spot or the Tightener is unavailable, both flags fall back to `ltl2ba` plus
+the in-tree tightening pass in the same module (`tighten_nbw`: trim, then merge
+simulation-equivalent states), so the pipeline still runs.
 
 ---
 
@@ -188,7 +227,7 @@ prompting, so batch runs need no piped input.
 
 ---
 
-## Running the Client-Server Example in the Paper
+## Running the Client-Server Example
 
 The SRML model is `eve-py/experiments/client-server`: two clients each either
 request service or stay silent, the dispatcher grants a lone request, denies
@@ -328,7 +367,8 @@ structural checks.
 | `eve-py/experiments/README.md` | Catalogue of the benchmark inputs |
 | `eve-py/ltl2ba/` | Bundled LTL-to-Büchi translator used by the baseline route |
 | `eve-py/pgsolver.zip` | Bundled PGSolver archive; build output is not tracked |
-| `eve-py/tightener_artifact/` | Tight Büchi construction used by `-t` |
+| `eve-py/tightener_artifact/` | Tight Büchi construction used by `-t`; not tracked — fetched separately, see above |
+| `eve-py/src/ltl2nbw_tight.py` | Adapter from the Tightener/Spot output to this pipeline's automaton form |
 | `dialog.md` / `dialog.pdf` | EVE explanation-query syntax notes |
 
 Every module in `eve-py/src/` carries a docstring stating its role and citing
