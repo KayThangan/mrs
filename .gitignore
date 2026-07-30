@@ -221,12 +221,3 @@ __marimo__/
 eve-py/pgsolver/
 eve-py/spot-2.14.5/
 eve-py/tightener_artifact/
-
-eve-py/src/bruteforce_flag
-eve-py/src/direct_lasso_flag
-eve-py/src/draw_flag
-eve-py/src/mrs_flag
-eve-py/src/optmaxsat_flag
-eve-py/src/pbls_flag
-eve-py/src/strategy_flag
-eve-py/src/verbose_flag
