@@ -87,7 +87,7 @@ HERE = Path(__file__).resolve().parent
 EXAMPLES_DIR = Path(
     os.environ.get(
         "YNOT_EXPERIMENT_EXAMPLES_DIR",
-        str((HERE / ".." / "e-test").resolve()),
+        str((HERE / ".." / "experiments").resolve()),
     )
 ).resolve()
 MAIN_PY = (HERE / "main.py").resolve()
@@ -95,7 +95,7 @@ MAIN_PY = (HERE / "main.py").resolve()
 CSV_OUT = Path(
     os.environ.get(
         "YNOT_EXPERIMENT_CSV",
-        str((HERE / ".." / "results" / "paper" / "experiments-mrs-paper-final.csv").resolve()),
+        str((HERE / ".." / "results" / "experiments-mrs-paper.csv").resolve()),
     )
 ).resolve()
 RAW_LOG_DIR = Path(
