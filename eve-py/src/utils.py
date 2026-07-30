@@ -2058,7 +2058,7 @@ def printSynthSigmaDetails_crs(g, lasso, lasso_display=None, length_lasso=None):
     measured = length_lasso if length_lasso is not None else lasso
     lasso_len = len(measured)
     edge_len = (len(measured) - 1) if len(measured) > 0 else 0
-    print(f"LASSO LENGTH (states): {lasso_len}")
+    # print(f"LASSO LENGTH (states): {lasso_len}")
     print(f"LASSO LENGTH (edges): {edge_len}")
 
     return True
@@ -2103,7 +2103,7 @@ def save_lasso_to_file(g, lasso, lasso_display=None):
         f.write(f"LASSO: {display}\n")
         lasso_len = len(display)
         edge_len = (len(lasso) - 1) if len(lasso) > 0 else 0
-        f.write(f"LASSO LENGTH (states): {lasso_len}\n")
+        # f.write(f"LASSO LENGTH (states): {lasso_len}\n")
         f.write(f"LASSO LENGTH (edges): {edge_len}\n")
 
 
