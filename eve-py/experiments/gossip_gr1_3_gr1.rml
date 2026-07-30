@@ -1,4 +1,50 @@
--- Gossip protocol with 3 servers: GR(1) goals, GR(1) specification
+-- ============================================================================
+--  EXPERIMENT : gossip-3-gr1 (3 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     The three-server gossip arena where the players carry several
+--     assumptions and several guarantees rather than one goal each. Server 1
+--     additionally guarantees recurrence of server 2's gossip bit.
+--
+--  ARENA
+--     Each server module owns a source bit s_i and a gossip bit g_i. A server
+--     may keep its source, disseminate it (s_i becomes false, g_i true), or --
+--     once some peer has also disseminated -- reset back to holding the
+--     source. There is no separate environment module: the arena is the
+--     product of the server modules (an RMG rather than a CGS).
+--
+--  PLAYERS AND GOALS
+--    server1 (controls s1, g1)
+--       goal: (G F s1) and (G F (g2 or g3)) -> (G F g1) and (G F g2)
+--    server2 (controls s2, g2)
+--       goal: (G F s2) and (G F (g1 or g3)) -> (G F g2)
+--    server3 (controls s3, g3)
+--       goal: (G F s3) and (G F (g1 or g2)) -> (G F g3)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F s1) -> (G F ((g1 and g2) or (g1 and g3) or (g2 and g3)))
+--
+--     The query requires recurrent pairwise gossip under recurrent source
+--     activity of server 1.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Formula structure grows while the agent count stays at three, so this
+--     instance separates the cost of extra recurrence obligations (which is
+--     what the GR(1)-GR(1) shortest-lasso optimisation is NP-hard in) from the
+--     cost of a larger arena.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
   module server1 controls s1,g1
    init

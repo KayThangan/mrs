@@ -1,5 +1,54 @@
--- Real-world large: five drones servicing five zones.
--- LTL-LTL: goals and property use X to stay in full LTL (not GR(1)).
+-- ============================================================================
+--  EXPERIMENT : large-fleet (5 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Five drones share five service zones z1..z5 under the direct one-request
+--     scheduler.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle, z1,
+--     z2, z3, z4, z5.
+--     Direct-service template. The environment sits in `idle` and moves to a
+--     player's service state only when that player's request bit is the unique
+--     one raised; the service state returns to `idle` on the next step. There
+--     is no explicit idle self-loop, so contested and empty request profiles
+--     are the deadlocking joint actions of this arena.
+--
+--  PLAYERS AND GOALS
+--    drone1 (controls a1)
+--       goal: G F (z1 and X idle)
+--    drone2 (controls a2)
+--       goal: G F (z2 and X idle)
+--    drone3 (controls a3)
+--       goal: G F (z3 and X idle)
+--    drone4 (controls a4)
+--       goal: G F (z4 and X idle)
+--    drone5 (controls a5)
+--       goal: G F (z5 and X idle)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F ((z1 or z2 or z3 or z4 or z5) and X idle)
+--
+--     Both the goals and the query use the LTL service-then-idle recurrence
+--     pattern.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The all-LTL five-agent counterpart of large-logistics: same arena shape,
+--     every formula outside GR(1), so it shows the cost of the automata route
+--     at that size.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
 module drone1 controls a1
  init

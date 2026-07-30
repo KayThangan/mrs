@@ -1,3 +1,46 @@
+-- ============================================================================
+--  EXPERIMENT : cop (3 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     The two-controller handshake extended with a third latch module mc, set
+--     when the two preceding controllers overlap in the required states and
+--     reset on joint completion.
+--
+--  ARENA
+--     No environment module; the arena is the product of the three
+--     controllers, and the added latch lengthens the coordination chain.
+--
+--  PLAYERS AND GOALS
+--    ma (controls a, b, e)
+--       goal: G F (e)
+--    mb (controls c, d, f)
+--       goal: G F (d)
+--    mc (controls g)
+--       goal: G F (g)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F (e)) and (G F (d)) and (G F (g))
+--
+--     The query is (G F e) and (G F d) and (G F g): all three recurrences
+--     together.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Adds one link to the dependency chain of cop_2agent while keeping the
+--     shape of every formula, so it measures the effect of a longer
+--     coordination dependency on the length of the accepted lasso.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 module ma controls a,b,e
     init
     :: true ~> a' := true, b':=false,e':=false;

@@ -1,9 +1,46 @@
--- Property-length scaling benchmark generated from client-server-gr1-goals-ltl-spec.rml
--- case: gr1_ltl
--- property_terms: 10
--- property_chars: 209
--- Client-server (Dispatch Centre) with GR(1) goals and an LTL specification
--- System (player 0) is the environment module; the property is the system objective.
+-- ============================================================================
+--  SCALING SUITE : client-server dispatch centre, PROPERTY-LENGTH scaling
+--  DIRECTORY     : eve-py/experiments/client_server_formula_scaling/
+--  INSTANCE      : 10 property terms, property length 209 characters (index in the file name = number of terms)
+--  CASE          : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  PLOTTED IN    : paper Figure 5, top-left panel (CGS client-server, runtime vs specification size)
+--  FORMALISM     : SRML / RML reactive-module game, read by eve-py
+--
+--  WHAT THE SUITE VARIES
+--     Only the queried specification grows: conjuncts are appended to the
+--     property one term at a time while the arena and the player goals stay
+--     unchanged. This is a syntactic-size control, not a measure of automaton
+--     complexity, and adding terms can also change the verdict of an instance.
+--
+--  ARENA
+--     The arena is held fixed at the two-player Dispatch Centre (5 states, 20
+--     transitions) for every instance in this suite.
+--     State variables of module `environment` (the system player): s0, s1, s2,
+--     s3, s4.
+--
+--  PLAYERS AND GOALS IN THIS INSTANCE
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F (s1 or s3))
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F (s2 or s4))
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (F (! s0)) and (G F (s1 or s3)) and (G F (s2 or s4)) and (G F (s1 or s2
+--     or s3 or s4)) and (F (s1 or s2)) and (G F (s1 or s2)) and (G F (s1 or
+--     s2)) and (G F (s1 or s2)) and (G F (s1 or s4)) and (G F (s2 or s3))
+--
+--  HOW TO READ THIS POINT
+--     Runtime growth along this axis is attributable to the query translation
+--     alone. In the paper's sweep the LTL-query curves rise while the native
+--     GR(1)-GR(1) curves stay essentially flat.
+--
+--     For each instance EVE's standard (non-optimising) CRS route and MRS are
+--     run on the same EVE-selected winner set; MRS additionally restricts the
+--     equilibrium product to its punishing-secure subgraph and returns a
+--     shortest accepted lasso. One point on the plotted curve corresponds to
+--     this file.
+-- ============================================================================
+
 
   module p1 controls a1
    init

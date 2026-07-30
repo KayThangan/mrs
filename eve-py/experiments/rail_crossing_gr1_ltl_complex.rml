@@ -1,4 +1,48 @@
--- Real-world scenario: rail_crossing
+-- ============================================================================
+--  EXPERIMENT : rail-crossing (2 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Two track requests are staged through track-specific preparation states
+--     before service.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     prep_track1, prep_track2, track1, track2.
+--     Staged-service template. A unique request moves the arena from `idle` to
+--     that player's preparation state, the next step commits it to the
+--     corresponding service state, and the step after returns to `idle`.
+--     Simultaneous or empty requests leave the arena idle. The extra staging
+--     state lengthens every service cycle, which is exactly what makes the
+--     witness lasso longer and the minimisation visible.
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F track1)
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F track2)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F ((track1 or track2) and X idle)
+--
+--     The LTL query asks for a track service completion followed immediately
+--     by idle.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The smallest staged mixed-fragment model; a sanity anchor for the larger
+--     prep-template rows.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 module p1 controls a1
  init
  :: true ~> a1' := true;

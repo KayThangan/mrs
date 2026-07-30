@@ -1,4 +1,48 @@
--- Data center maintenance: GR(1) goals + GR(1) property
+-- ============================================================================
+--  EXPERIMENT : data-centre (3 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Three maintenance decisions are evaluated together. All three servers
+--     choosing maintenance yields `healthy`, a nonempty proper subset yields
+--     `degraded`, and none yields `overload`.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): healthy,
+--     degraded, overload, tick.
+--     The environment is memoryless in the state variables healthy / degraded
+--     / overload plus a permanently true `tick`; the next state is a pure
+--     function of the joint action.
+--
+--  PLAYERS AND GOALS
+--    server1 (controls m1)
+--       goal: (G F m1) -> (G F healthy)
+--    server2 (controls m2)
+--       goal: (G F m2) -> (G F healthy)
+--    server3 (controls m3)
+--       goal: (G F m3) -> (G F healthy)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F tick) -> (G F healthy)
+--
+--     The query is the GR(1) implication (G F tick) -> (G F healthy).
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Simultaneous coalition formation: only the unanimous joint action is
+--     good, so the witness loop must contain a fully synchronised step. It is
+--     a small, fully native GR(1)-GR(1) row.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
 module server1 controls m1
   init

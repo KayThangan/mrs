@@ -1,9 +1,44 @@
--- Property-length scaling benchmark generated from gossip-gr1-goals-gr1-spec.rml
--- case: gr1_gr1
--- property_terms: 3
--- property_chars: 88
--- Gossip protocol with 3 servers: GR(1) goals and a GR(1) specification
--- System (player 0) is server1; the property is the system objective.
+-- ============================================================================
+--  SCALING SUITE : gossip protocol, PROPERTY-LENGTH scaling
+--  DIRECTORY     : eve-py/experiments/gossip_formula_scaling/
+--  INSTANCE      : 3 property terms, property length 88 characters (index in the file name = number of terms)
+--  CASE          : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  PLOTTED IN    : paper Figure 5, bottom-left panel (RMG gossip, runtime vs specification size)
+--  FORMALISM     : SRML / RML reactive-module game, read by eve-py
+--
+--  WHAT THE SUITE VARIES
+--     Only the queried specification grows: recurrence conjuncts are appended
+--     one term at a time while the arena and the player goals stay unchanged.
+--
+--  ARENA
+--     The arena is held fixed at the three-server gossip protocol (8 states,
+--     27 transitions) for every instance in this suite.
+--
+--  PLAYERS AND GOALS IN THIS INSTANCE
+--    server1 (controls s1, g1)
+--       goal: (G F s1) -> (G F g1)
+--    server2 (controls s2, g2)
+--       goal: (G F s2) -> (G F g2)
+--    server3 (controls s3, g3)
+--       goal: (G F s3) -> (G F g3)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F ((s1 or s2 or s3)) -> G F (((g1 and g2) or (g1 and g3) or (g2 and
+--     g3))) and G F (g1)
+--
+--  HOW TO READ THIS POINT
+--     This is the fixed-verdict sweep -- every completed point is a positive
+--     instance and the arena never moves -- so it isolates the cost of
+--     specification size. It is also where the GR(1)-GR(1) OPT-MaxSAT encoding
+--     starts to pay for the larger recurrence-obligation structure.
+--
+--     For each instance EVE's standard (non-optimising) CRS route and MRS are
+--     run on the same EVE-selected winner set; MRS additionally restricts the
+--     equilibrium product to its punishing-secure subgraph and returns a
+--     shortest accepted lasso. One point on the plotted curve corresponds to
+--     this file.
+-- ============================================================================
+
 
   module server1 controls s1,g1
    init

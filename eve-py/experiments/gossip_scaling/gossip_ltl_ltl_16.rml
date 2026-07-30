@@ -1,4 +1,100 @@
--- Gossip protocol with 16 servers
+-- ============================================================================
+--  SCALING SUITE : gossip protocol, AGENT-COUNT scaling
+--  DIRECTORY     : eve-py/experiments/gossip_scaling/
+--  INSTANCE      : n = 16 agents (index in the file name = agent count)
+--  CASE          : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  PLOTTED IN    : paper Figure 5, bottom-right panel (RMG gossip, runtime vs number of agents)
+--  FORMALISM     : SRML / RML reactive-module game, read by eve-py
+--
+--  WHAT THE SUITE VARIES
+--     One server module is added at every step. Because there is no
+--     environment module the arena is purely the product of the players, so
+--     the state space doubles with each added agent while the temporal pattern
+--     stays identical.
+--
+--  ARENA
+--     Gossip protocol with n servers and no environment module: the arena is
+--     the joint-action product of the server modules, so it has 2^n states and
+--     3^n transitions. Each server owns a source bit s_i and a gossip bit g_i,
+--     and may keep its source, disseminate it, or -- once some peer has
+--     disseminated -- reset back to holding the source.
+--
+--  PLAYERS AND GOALS IN THIS INSTANCE
+--    server1 (controls s1, g1)
+--       goal: G F (g1)
+--    server2 (controls s2, g2)
+--       goal: G F (g2)
+--    server3 (controls s3, g3)
+--       goal: G F (g3)
+--    server4 (controls s4, g4)
+--       goal: G F (g4)
+--    server5 (controls s5, g5)
+--       goal: G F (g5)
+--    server6 (controls s6, g6)
+--       goal: G F (g6)
+--    server7 (controls s7, g7)
+--       goal: G F (g7)
+--    server8 (controls s8, g8)
+--       goal: G F (g8)
+--    server9 (controls s9, g9)
+--       goal: G F (g9)
+--    server10 (controls s10, g10)
+--       goal: G F (g10)
+--    server11 (controls s11, g11)
+--       goal: G F (g11)
+--    server12 (controls s12, g12)
+--       goal: G F (g12)
+--    server13 (controls s13, g13)
+--       goal: G F (g13)
+--    server14 (controls s14, g14)
+--       goal: G F (g14)
+--    server15 (controls s15, g15)
+--       goal: G F (g15)
+--    server16 (controls s16, g16)
+--       goal: G F (g16)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F (((g1 and g2) or (g1 and g3) or (g1 and g4) or (g1 and g5) or (g1
+--     and g6) or (g1 and g7) or (g1 and g8) or (g1 and g9) or (g1 and g10) or
+--     (g1 and g11) or (g1 and g12) or (g1 and g13) or (g1 and g14) or (g1 and
+--     g15) or (g1 and g16) or (g2 and g3) or (g2 and g4) or (g2 and g5) or (g2
+--     and g6) or (g2 and g7) or (g2 and g8) or (g2 and g9) or (g2 and g10) or
+--     (g2 and g11) or (g2 and g12) or (g2 and g13) or (g2 and g14) or (g2 and
+--     g15) or (g2 and g16) or (g3 and g4) or (g3 and g5) or (g3 and g6) or (g3
+--     and g7) or (g3 and g8) or (g3 and g9) or (g3 and g10) or (g3 and g11) or
+--     (g3 and g12) or (g3 and g13) or (g3 and g14) or (g3 and g15) or (g3 and
+--     g16) or (g4 and g5) or (g4 and g6) or (g4 and g7) or (g4 and g8) or (g4
+--     and g9) or (g4 and g10) or (g4 and g11) or (g4 and g12) or (g4 and g13)
+--     or (g4 and g14) or (g4 and g15) or (g4 and g16) or (g5 and g6) or (g5
+--     and g7) or (g5 and g8) or (g5 and g9) or (g5 and g10) or (g5 and g11) or
+--     (g5 and g12) or (g5 and g13) or (g5 and g14) or (g5 and g15) or (g5 and
+--     g16) or (g6 and g7) or (g6 and g8) or (g6 and g9) or (g6 and g10) or (g6
+--     and g11) or (g6 and g12) or (g6 and g13) or (g6 and g14) or (g6 and g15)
+--     or (g6 and g16) or (g7 and g8) or (g7 and g9) or (g7 and g10) or (g7 and
+--     g11) or (g7 and g12) or (g7 and g13) or (g7 and g14) or (g7 and g15) or
+--     (g7 and g16) or (g8 and g9) or (g8 and g10) or (g8 and g11) or (g8 and
+--     g12) or (g8 and g13) or (g8 and g14) or (g8 and g15) or (g8 and g16) or
+--     (g9 and g10) or (g9 and g11) or (g9 and g12) or (g9 and g13) or (g9 and
+--     g14) or (g9 and g15) or (g9 and g16) or (g10 and g11) or (g10 and g12)
+--     or (g10 and g13) or (g10 and g14) or (g10 and g15) or (g10 and g16) or
+--     (g11 and g12) or (g11 and g13) or (g11 and g14) or (g11 and g15) or (g11
+--     and g16) or (g12 and g13) or (g12 and g14) or (g12 and g15) or (g12 and
+--     g16) or (g13 and g14) or (g13 and g15) or (g13 and g16) or (g14 and g15)
+--     or (g14 and g16) or (g15 and g16)))
+--
+--  HOW TO READ THIS POINT
+--     This is the cleaner semantic comparison of the two agent-scaling
+--     families: the same GF recurrence is written directly in LTL and as a
+--     GR(1) implication, so differences across the case labels are due to the
+--     compiled machinery rather than to a change of meaning.
+--
+--     For each instance EVE's standard (non-optimising) CRS route and MRS are
+--     run on the same EVE-selected winner set; MRS additionally restricts the
+--     equilibrium product to its punishing-secure subgraph and returns a
+--     shortest accepted lasso. One point on the plotted curve corresponds to
+--     this file.
+-- ============================================================================
+
 
   module server1 controls s1,g1
    init

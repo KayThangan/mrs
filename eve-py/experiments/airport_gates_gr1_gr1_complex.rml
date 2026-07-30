@@ -1,4 +1,51 @@
--- Real-world scenario: airport_gates
+-- ============================================================================
+--  EXPERIMENT : airport-gates (3 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Three requests pass through prep_gate* staging states before occupying
+--     gates A, B or C.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     prep_gatea, prep_gateb, prep_gatec, gatea, gateb, gatec.
+--     Staged-service template. A unique request moves the arena from `idle` to
+--     that player's preparation state, the next step commits it to the
+--     corresponding service state, and the step after returns to `idle`.
+--     Simultaneous or empty requests leave the arena idle. The extra staging
+--     state lengthens every service cycle, which is exactly what makes the
+--     witness lasso longer and the minimisation visible.
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F gatea)
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F gateb)
+--    p3 (controls a3)
+--       goal: (G F a3) -> (G F gatec)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F idle) -> (G F gatea and G F gateb and G F gatec)
+--
+--     The query is (G F idle) -> (G F gatea and G F gateb and G F gatec):
+--     under recurrent idle time all three gates must recur.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The preparation layer increases path length and hence witness length;
+--     this row is where the compact construction and the exact search visibly
+--     disagree with the non-optimising extractor.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 module p1 controls a1
  init
  :: true ~> a1' := true;

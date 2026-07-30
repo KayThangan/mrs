@@ -1,4 +1,54 @@
--- Real-world scenario: pipeline_inspection
+-- ============================================================================
+--  EXPERIMENT : pipeline-inspection (5 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Five agents directly schedule inspection of five pipeline segments.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     segment1, segment2, segment3, segment4, segment5.
+--     Direct-service template. The environment sits in `idle`. When exactly
+--     one player raises its request bit, the arena moves to that player's
+--     service state for one step and then returns to `idle`. Simultaneous or
+--     empty requests leave the arena idle, so the players must take turns to
+--     be served.
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F segment1)
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F segment2)
+--    p3 (controls a3)
+--       goal: (G F a3) -> (G F segment3)
+--    p4 (controls a4)
+--       goal: (G F a4) -> (G F segment4)
+--    p5 (controls a5)
+--       goal: (G F a5) -> (G F segment5)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F idle) -> (G F segment1 and G F segment2 and G F segment3 and G F
+--     segment4 and G F segment5)
+--
+--     The native GR(1) query requires every segment to recur under recurrent
+--     idle time.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Five fairness guarantees with no preparation states: this is the row
+--     that shows how the number of recurrence obligations alone drives the
+--     GR(1)-GR(1) optimisation cost.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 module p1 controls a1
  init
  :: true ~> a1' := true;

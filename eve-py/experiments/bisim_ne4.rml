@@ -1,3 +1,56 @@
+-- ============================================================================
+--  EXPERIMENT : bisim-ne4 (3 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Three-way reach/reach/avoid conflict. Alice wants p to hold at some
+--     point, Bob wants q, and Charlie wants neither ever to hold. Charlie's
+--     two control bits c0,c1 arbitrate which of Alice's and Bob's coin bits
+--     steers the next state, so Charlie is the player who can block.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): s0, s1, s2,
+--     s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, p, q.
+--     The environment has states s0..s14. Branching proceeds in levels of
+--     three; each level carries an absorbing no-progress state, and the final
+--     triple s12, s13, s14 are the absorbing outcomes 'nothing happens', 'p
+--     latched' and 'q latched'.
+--
+--  PLAYERS AND GOALS
+--    alice (controls ca)
+--       goal: F p
+--    bob (controls cb)
+--       goal: F q
+--    charlie (controls c0, c1)
+--       goal: G !(p or q)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G !(p or q)
+--
+--     The queried property is Charlie's own objective: the run never makes p
+--     or q true. Alice and Bob are therefore the losers in any witness that
+--     satisfies the query, and both must stay punishable.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The eight bisim-ne models are bisimilar in temporal behaviour but differ
+--     in branching depth. Because they all express the same language, a
+--     witness-minimising procedure should return the same short lasso across
+--     the family while the underlying product keeps growing; that invariance
+--     is what this family probes. The same conflict is embedded deeper, so
+--     more temporal product is explored before a terminal proposition
+--     resolves.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
  module alice controls ca
    init
    :: true ~> ca' := true;

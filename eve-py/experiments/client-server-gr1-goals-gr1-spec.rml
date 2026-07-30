@@ -1,5 +1,52 @@
--- Client-server (Dispatch Centre) with GR(1) goals and a GR(1) specification
--- System (player 0) is the environment module; the property is the system objective.
+-- ============================================================================
+--  EXPERIMENT : client-server (2 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--  SOURCE     :
+--     GR(1)-shaped variant of the Dispatch Centre example of Gutierrez,
+--     Harrenstein & Wooldridge (2017), 'Reasoning about equilibria in
+--     game-like concurrent systems', Annals of Pure and Applied Logic 168(2).
+--
+--  SCENARIO
+--     The same two-client dispatcher arena with each player's service
+--     obligation written as a GR(1) recurrence implication whose antecedent is
+--     the constant `true`.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): s0, s1, s2,
+--     s3, s4.
+--     Identical to the LTL-LTL client-server model (5 states, 20 transitions).
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: true -> (G F (s1 or s3))
+--    p2 (controls a2)
+--       goal: true -> (G F (s2 or s4))
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     true -> ! G s0
+--
+--     The stored query is `true -> ! G s0`. Despite the GR(1) shape its
+--     guarantee is not a conjunction of recurrences, so the tool classifies
+--     this run as an LTL query -- which is why the paper records this row
+--     under GR(1)-LTL and not GR(1)-GR(1).
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Paired with client-server-gr1-goals-ltl-spec.rml it shows that writing
+--     the same obligation with a vacuous antecedent changes the compiled
+--     monitors and hence the product-lasso space, without changing what the
+--     players can achieve.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
   module p1 controls a1
    init

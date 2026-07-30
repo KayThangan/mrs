@@ -1,5 +1,47 @@
--- Warehouse robots: GR(1) goals + LTL property
--- Robots pick items (p1,p2,p3). Delivery completes when all pick together.
+-- ============================================================================
+--  EXPERIMENT : warehouse-robots (3 agents)
+--  CASE       : GR(1)-LTL   (player goals in GR(1), queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Any pickup moves the warehouse from idle to loaded, but delivery is
+--     enabled only when all three pickup bits hold at once; `delivered` is
+--     absorbing.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     loaded, delivered, tick.
+--     idle -> loaded on any pickup, loaded -> delivered only on the unanimous
+--     action, and delivered self-loops forever.
+--
+--  PLAYERS AND GOALS
+--    robot1 (controls p1)
+--       goal: (G F p1) -> (G F delivered)
+--    robot2 (controls p2)
+--       goal: (G F p2) -> (G F delivered)
+--    robot3 (controls p3)
+--       goal: (G F p3) -> (G F delivered)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     F delivered
+--
+--     The query is `F delivered`: the delivery eventually completes.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     A three-way synchronisation and sequencing test with a reachability
+--     query, so the optimal witness is a short prefix ending in the absorbing
+--     loop rather than a cycle through the arena.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
 module robot1 controls p1
   init

@@ -1,6 +1,44 @@
--- This is matching pennies example
--- alice (resp. bob) holds coin ca (resp. cb)
--- They can flip their coins to either true or false
+-- ============================================================================
+--  EXPERIMENT : matching-pennies (2 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     The classic adversarial coin game. Alice wants her coin to match Bob's
+--     infinitely often, Bob wants recurrent mismatch. The two goals are
+--     directly opposed, so no outcome makes both players winners.
+--
+--  ARENA
+--     There is no environment module: the arena is the 4-state product of the
+--     two coin bits ca and cb, and both players may flip freely at every step.
+--
+--  PLAYERS AND GOALS
+--    alice (controls ca)
+--       goal: G F (ca <-> cb)
+--    bob (controls cb)
+--       goal: G F !(ca <-> cb)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     cb
+--
+--     The query is the state formula `cb`: Bob's coin shows true.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The smallest strictly adversarial instance. With opposed goals the
+--     winner set is a singleton, so the loser must be punishable everywhere on
+--     the lasso; it is the cheapest check that the punishing-secure
+--     restriction is doing its job rather than being masked by a large arena.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
  module alice controls ca
    init
@@ -24,4 +62,3 @@
 
   property
   :: cb;
-

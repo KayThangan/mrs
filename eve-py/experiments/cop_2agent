@@ -1,3 +1,46 @@
+-- ============================================================================
+--  EXPERIMENT : cop (2 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Two reactive controllers form a cyclic handshake. Module ma progresses a
+--     -> b -> e in response to mb's c,d,f states, module mb progresses c -> d
+--     -> f in response to b,e, and joint completion (e and f) resets both. ma
+--     needs e recurrently, mb needs d recurrently.
+--
+--  ARENA
+--     No environment module: the arena is the product of the two controllers,
+--     and every transition guard mentions the other controller's bits, so
+--     neither can progress alone.
+--
+--  PLAYERS AND GOALS
+--    ma (controls a, b, e)
+--       goal: G F (e)
+--    mb (controls c, d, f)
+--       goal: G F (d)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F (e)) and (G F (d))
+--
+--     The query is the conjunction of both players' goals: (G F e) and (G F
+--     d).
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     A small fully cooperative instance where the query is exactly the
+--     all-winner payoff vector. The interest is the handshake: the shortest
+--     witness has to realise both recurrences on one loop.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 module ma controls a,b,e
     init
     :: true ~> a' := true, b':=false,e':=false;

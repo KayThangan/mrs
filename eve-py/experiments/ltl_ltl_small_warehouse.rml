@@ -1,5 +1,46 @@
--- Real-world small: two warehouse robots alternating pickups.
--- LTL-LTL: goals and property use X to stay in full LTL (not GR(1)).
+-- ============================================================================
+--  EXPERIMENT : small-warehouse (2 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Two warehouse robots share an exclusive scheduler over zones A and B.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     zoneA, zoneB.
+--     Direct-service template. The environment sits in `idle` and moves to a
+--     player's service state only when that player's request bit is the unique
+--     one raised; the service state returns to `idle` on the next step. There
+--     is no explicit idle self-loop, so contested and empty request profiles
+--     are the deadlocking joint actions of this arena.
+--
+--  PLAYERS AND GOALS
+--    robot1 (controls a1)
+--       goal: G F (zoneA and X idle)
+--    robot2 (controls a2)
+--       goal: G F (zoneB and X idle)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     G F ((zoneA or zoneB) and X idle)
+--
+--     Both the goals and the query use the LTL pattern `G F (zone and X
+--     idle)`: zone service must recur and be immediately followed by idle.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Exercises the direct Buchi construction: the `X idle` conjunct keeps the
+--     formulas outside GR(1) even though the arena is tiny.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
 module robot1 controls a1
  init

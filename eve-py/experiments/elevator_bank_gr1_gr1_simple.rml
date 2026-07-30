@@ -1,4 +1,49 @@
--- Real-world scenario: elevator_bank
+-- ============================================================================
+--  EXPERIMENT : elevator-bank (3 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : domain-labelled application models (paper, supplementary Table 4)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Three floor requests directly select floor-service states and return to
+--     idle.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): idle,
+--     floor1, floor2, floor3.
+--     Direct-service template. The environment sits in `idle`. When exactly
+--     one player raises its request bit, the arena moves to that player's
+--     service state for one step and then returns to `idle`. Simultaneous or
+--     empty requests leave the arena idle, so the players must take turns to
+--     be served.
+--
+--  PLAYERS AND GOALS
+--    p1 (controls a1)
+--       goal: (G F a1) -> (G F floor1)
+--    p2 (controls a2)
+--       goal: (G F a2) -> (G F floor2)
+--    p3 (controls a3)
+--       goal: (G F a3) -> (G F floor3)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F idle) -> (G F floor1 and G F floor2 and G F floor3)
+--
+--     The system obligation requires all three floors to recur whenever idle
+--     recurs.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     A compact, fully native GR(1)-GR(1) allocation row with no staging
+--     states.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 module p1 controls a1
  init
  :: true ~> a1' := true;

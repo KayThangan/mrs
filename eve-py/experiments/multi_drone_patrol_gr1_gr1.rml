@@ -1,4 +1,48 @@
--- Multi-drone patrol: GR(1) goals + GR(1) property
+-- ============================================================================
+--  EXPERIMENT : multi-drone-patrol (4 agents)
+--  CASE       : GR(1)-GR(1)   (player goals in GR(1), queried specification in GR(1))
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     Four drone signals must be asserted together to yield `patrol_ok`; every
+--     other combination yields `patrol_bad`.
+--
+--  ARENA
+--     State variables of module `environment` (the system player): patrol_ok,
+--     patrol_bad, tick.
+--     A two-outcome memoryless environment driven purely by the conjunction of
+--     the four drone bits, with a permanently true `tick` antecedent.
+--
+--  PLAYERS AND GOALS
+--    drone1 (controls s1)
+--       goal: (G F s1) -> (G F patrol_ok)
+--    drone2 (controls s2)
+--       goal: (G F s2) -> (G F patrol_ok)
+--    drone3 (controls s3)
+--       goal: (G F s3) -> (G F patrol_ok)
+--    drone4 (controls s4)
+--       goal: (G F s4) -> (G F patrol_ok)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F tick) -> (G F patrol_ok)
+--
+--     The query is (G F tick) -> (G F patrol_ok).
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     Exact four-way synchronisation. The all-or-nothing guard means only one
+--     of the sixteen joint actions is productive, which is the cheapest way to
+--     force a witness through a single specific joint action.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 
 module drone1 controls s1
   init

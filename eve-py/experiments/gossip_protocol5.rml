@@ -1,3 +1,54 @@
+-- ============================================================================
+--  EXPERIMENT : gossip-protocol5 (5 agents)
+--  CASE       : LTL-LTL   (player goals in LTL, queried specification in LTL)
+--  SUITE      : classical / synthetic benchmarks (paper, supplementary Table 3)
+--  FORMALISM  : SRML / RML reactive-module game, read by eve-py
+--
+--  SCENARIO
+--     5 one-bit servers run a release-and-restore protocol. Each server wants
+--     its own released state to recur, but a server may only restore its bit
+--     once all of its peers have released theirs, which couples the players'
+--     progress.
+--
+--  ARENA
+--     Release-and-restore protocol. Each server holds a one-bit state s_i that
+--     it may release or keep; it may only restore its own bit once every peer
+--     has released. There is no environment module, so the arena is the
+--     joint-action product of the servers themselves.
+--
+--  PLAYERS AND GOALS
+--    RM1 (controls s1)
+--       goal: (G F !s1)
+--    RM2 (controls s2)
+--       goal: (G F !s2)
+--    RM3 (controls s3)
+--       goal: (G F !s3)
+--    RM4 (controls s4)
+--       goal: (G F !s4)
+--    RM5 (controls s5)
+--       goal: (G F !s5)
+--
+--  QUERIED SPECIFICATION (the E-Nash / CRS objective phi)
+--     (G F !s1)
+--
+--     The query asks only about server 1: its bit must be released infinitely
+--     often. Servers 2..5 are therefore losers of the queried outcome and have
+--     to remain punishable in the MRS witness.
+--
+--  WHAT THIS EXPERIMENT TESTS
+--     The family keeps the temporal pattern fixed and only adds servers, so it
+--     isolates how the product size and the punishment construction scale with
+--     the number of agents at constant formula complexity.
+--
+--  HOW MRS RUNS IT
+--     EVE first selects a winner set W for this instance; MRS then builds the
+--     temporal equilibrium product H_W, restricts it to the punishing-secure
+--     subgraph (every loser must stay punishable after a unilateral
+--     deviation), and returns a shortest accepted lasso of that subgraph.
+--     Runtime, graph sizes and lasso length for this model are reported in the
+--     paper's evaluation tables.
+-- ============================================================================
+
 module RM1 controls s1
 init
 :: true ~> s1' := true;
