@@ -280,7 +280,7 @@ python main.py s ../experiments/data_center_gr1_gr1.rml -mrs -o
 
 ---
 
-## Reproducing the AAAI Experiments
+## Reproducing the Experiments
 
 The fixed benchmark inputs are under `eve-py/experiments/`. The paper's protocol
 is fixed-winner-set, which is what makes the comparison fair:
