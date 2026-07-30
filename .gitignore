@@ -221,3 +221,5 @@ __marimo__/
 eve-py/pgsolver/
 eve-py/spot-2.14.5/
 eve-py/tightener_artifact/
+
+eve-py/src/*.tex
